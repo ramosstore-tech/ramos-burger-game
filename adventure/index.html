@@ -121,6 +121,7 @@
     border:2.5px solid var(--brown);background:rgba(255,255,255,.92);box-shadow:0 3px 0 var(--brown);display:grid;place-items:center}
   #pauseBtn i{display:block;width:12px;height:14px;border-left:4px solid var(--brown);border-right:4px solid var(--brown)}
   #muteBtn{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:6;width:40px;height:40px;border-radius:50%;border:2px solid var(--brown);background:rgba(255,255,255,.9);font-size:16px}
+  #skipBtn{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 104px);z-index:6;border:2.5px solid var(--brown);background:rgba(255,255,255,.92);color:var(--brown);border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px;box-shadow:0 3px 0 var(--brown)}
   #toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--brown);color:#fff;padding:8px 16px;border-radius:999px;font-weight:800;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:7;white-space:nowrap}
   @media (prefers-reduced-motion: reduce){ *{animation:none!important} }
 </style>
@@ -130,6 +131,7 @@
   <canvas id="c"></canvas>
   <button id="pauseBtn" aria-label="일시정지" hidden><i></i></button>
   <button id="muteBtn" aria-label="소리 켜기/끄기">🔊</button>
+  <button id="skipBtn" hidden>건너뛰기 ▶▶</button>
   <div id="toast"></div>
 
   <!-- 타이틀 -->
@@ -141,7 +143,7 @@
     <div class="logo-wrap">
       <div class="logo-sub">라모스버거 라람쥐의</div>
       <div class="logo-main">버거<span> 대모험</span></div>
-      <div class="route">📍 춘천에서 원주까지 · 5개 스테이지</div>
+      <div class="route">📍 깜람쥐를 쫓아 춘천에서 원주까지!</div>
     </div>
     <img class="hero" id="heroImg" src="../squirrel.png" alt="도토리 가지를 든 라모스버거 캐릭터 라람쥐">
     <div class="panel">
@@ -234,7 +236,7 @@ const sq = $('heroImg'); // 공식 캐릭터 원본 이미지
 // # 땅  B 블록  ? 황금상자(도토리)  H 황금상자(버거 보호막)  = 나무발판(아래서 통과)  ^ 가시  ~ 물
 // o 도토리  c 밤송이  w 까마귀  M 좌우 뗏목  V 위아래 발판  F 체크포인트  E 출구  D 매장 문  S 시작
 const STAGE_DEFS = [
-  { name:'춘천 · 남이섬 메타세쿼이아 길', city:'춘천', theme:'forest', signs:[[3,'◀ ▶ 이동 · 점프!'],[13,'상자는 아래서 박치기'],[22,'밤송이는 밟아요']], segs:[
+  { name:'춘천 · 남이섬 메타세쿼이아 길', city:'춘천', theme:'forest', story:'깜람쥐가 남이섬 숲길로 달아났어요!', signs:[[3,'◀ ▶ 이동 · 점프!'],[13,'상자는 아래서 박치기'],[22,'밤송이는 밟아요']], segs:[
     ['','','','..o.o.o.o.o.','','.S..........','############','############'],
     ['','','..B?B?B.....','','...o.o.o....','.......B..c.','############','############'],
     ['','','','...o.o.o..','','','###...####','###...####'],
@@ -244,7 +246,7 @@ const STAGE_DEFS = [
     ['','','','....o....o....','...BBB..BBB...','','##..........##','##..........##'],
     ['','','','..o.o.o.....','','........E...','############','############'],
   ]},
-  { name:'춘천 · 공지천 호수와 소양강', city:'춘천', theme:'lake', signs:[[3,'호수에 빠지면 하트 -1']], segs:[
+  { name:'춘천 · 공지천 호수와 소양강', city:'춘천', theme:'lake', story:'젖은 발자국이 공지천 호숫가로 이어져요', signs:[[3,'호수에 빠지면 하트 -1']], segs:[
     ['','','','...o.o.o..','','.S..o.o...','##########','##########'],
     ['','','....o..o..o....','','......M........','','##~~~~~~~~~~~##','##~~~~~~~~~~~##'],
     ['','..........w....','...?B?.........','.........o.o...','','.......B..c....','###############','###############'],
@@ -253,7 +255,7 @@ const STAGE_DEFS = [
     ['.........w........','','...o...o...o...o..','','....M......M......','','#~~~~~~~~~~~~~~~~#','#~~~~~~~~~~~~~~~~#'],
     ['','','','..o.o.o...','','..o.o.E...','##########','##########'],
   ]},
-  { name:'춘천 · 구봉산 카페거리', city:'춘천', theme:'hill', signs:[[3,'구봉산을 올라가요!']], segs:[
+  { name:'춘천 · 구봉산 카페거리', city:'춘천', theme:'hill', story:'구봉산 카페거리에 도토리가 떨어져 있어요', signs:[[3,'구봉산을 올라가요!']], segs:[
     ['','','','..o.o.o.','','.S.o.o..','########','########'],
     ['','','....o..o..o.o.o.','..........######','.......#########','....############','################','################'],
     ['','....o....o....','','##..V....V..##','##..........##','##..........##','##..........##','##..........##'],
@@ -261,7 +263,7 @@ const STAGE_DEFS = [
     ['','','....o..o..o...','###..^........','######........','#########..c..','##############','##############'],
     ['','','','..o.o.o...','','......E...','##########','##########'],
   ]},
-  { name:'원주 · 소금산 출렁다리', city:'원주', theme:'canyon', signs:[[3,'원주 도착! 다리에서 떨어지지 마세요']], segs:[
+  { name:'원주 · 소금산 출렁다리', city:'원주', theme:'canyon', story:'깜람쥐가 원주로 넘어갔어요! 출렁다리를 건너요', signs:[[3,'원주 도착! 다리에서 떨어지지 마세요']], segs:[
     ['','','','..o.o.o.','','.S.o.o..','########','########'],
     ['.......w.........','','','..o.o..o.oc.o.o..','.====..====..====','','#................','#................'],
     ['','','..B.?.?.......','','.........^^...','.........BB.c.','##############','##############'],
@@ -270,7 +272,7 @@ const STAGE_DEFS = [
     ['.....w..........','','..o.o.o.o.o.o...','','...M......M.....','','#..............#','#..............#'],
     ['','','','..o.o.o...','','......E...','##########','##########'],
   ]},
-  { name:'원주 · 치악산 아래 라모스버거', city:'원주', theme:'town', signs:[[3,'라모스버거까지 조금만 더!']], segs:[
+  { name:'원주 · 치악산 아래 라모스버거', city:'원주', theme:'town', story:'치악산 아래, 원주 라모스버거가 보여요!', signs:[[3,'라모스버거까지 조금만 더!']], segs:[
     ['','','','...o.o.o..','','.S..o.o.o.','##########','##########'],
     ['..........w.........','','....o.....o.....o...','.........BBB........','...BBB...BBB...BBB..','...BBB...BBB...BBB..','##.BBB...BBB...BBB.#','##.BBB...BBB...BBB.#'],
     ['','','....?H?......','.........o.o.','','..F.....Bc...','#############','#############'],
@@ -484,7 +486,7 @@ function loadStage(i){
   const p = { x:G.st.start.x, y:G.st.start.y, w:20, h:34, vx:0, vy:0, onGround:false, coyote:0, buf:0, holdJump:false, inv:0, land:0, face:1, run:0, stand:null };
   G.p = p;
   camX = 0;
-  G.banner = { t:0, dur:1.8, big:'STAGE '+(i+1), small:STAGE_DEFS[i].name };
+  G.banner = { t:0, dur:2.6, big:'STAGE '+(i+1), small:STAGE_DEFS[i].name, story:STAGE_DEFS[i].story };
   mode = 'banner';
 }
 
@@ -506,6 +508,7 @@ function roleOf(clientX){
   return x < (pad.lx + pad.rx)/2 ? 'left' : 'right';
 }
 cv.addEventListener('pointerdown', e => {
+  if (mode==='story'){ e.preventDefault(); audio(); advanceStory(); return; }
   if (mode!=='play' && mode!=='banner') return;
   e.preventDefault(); audio();
   try{ cv.setPointerCapture(e.pointerId); }catch(_){}
@@ -520,6 +523,7 @@ const endTouch = e => { if (touches.delete(e.pointerId)) recomputeTouch(); };
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev => cv.addEventListener(ev, endTouch));
 addEventListener('keydown', e => {
   if (['ArrowLeft','ArrowRight','ArrowUp',' ','a','d','w','z'].includes(e.key)) e.preventDefault();
+  if (mode==='story'){ if (!keys[e.key] && [' ','Enter','ArrowRight','z'].includes(e.key)) advanceStory(); keys[e.key]=true; return; }
   if (!keys[e.key] && [' ','ArrowUp','w','z'].includes(e.key)) input.jumpPressed = true;
   keys[e.key]=true;
   if (e.key==='Escape' && mode==='play') pauseGame();
@@ -623,8 +627,8 @@ function updateBoss(dt, prevBottom){
     return;
   }
   if (b.dead){
-    b.deadT += dt; b.vy += 1400*dt; b.y += b.vy*dt; b.x += b.vx*dt; b.rot += dt*9;
-    if (b.deadT > 2.5) b.gone = true;
+    b.deadT += dt; b.vx = 0; b.vy = Math.min(900, b.vy + G_DN*dt); moveBody(b, dt);
+    b.face = (p.x+p.w/2) >= b.x+b.w/2 ? 1 : -1;
     return;
   }
   b.t += dt; b.inv = Math.max(0, b.inv-dt); b.squash = Math.max(0, b.squash - dt*4);
@@ -633,7 +637,7 @@ function updateBoss(dt, prevBottom){
   const bc = b.x + b.w/2, dx = (p.x + p.w/2) - bc;
   switch (b.state){
     case 'intro':
-      if (b.onGround && !b.landed){ b.landed = true; G.shake = .5; sfx.stomp(); buzz(80); shockwave(bc, b.y+b.h); }
+      if (b.onGround && !b.landed){ b.landed = true; G.shake = .5; sfx.stomp(); buzz(80); shockwave(bc, b.y+b.h); b.face = dx >= 0 ? 1 : -1; playStory(BOSS_INTRO, () => { mode='play'; }); return; }
       if (b.t > 1.0){ b.state='walk'; b.t=0; }
       break;
     case 'walk':
@@ -708,7 +712,7 @@ function shockwave(x, y){
 }
 function bossDefeated(){
   const st=G.st, b=st.boss;
-  b.dead = true; b.vy = -560; b.vx = (G.p.x < b.x ? 1 : -1)*120; b.rot = 0;
+  b.dead = true; b.vy = -300; b.vx = 0; b.rot = 0;
   st.cones = [];
   sfx.clear(); buzz([60,40,60,40,150]); G.shake = .6;
   // 훔쳐 간 도토리 10개를 돌려줌
@@ -718,14 +722,14 @@ function bossDefeated(){
     st.acorns.push({x:ax, y: gy - 20 - (i%2)*30, got:false, ph:Math.random()*6});
   }
   for (let i=0;i<30;i++) G.parts.push({x:cx, y:b.y+20, vx:(Math.random()-.5)*480, vy:-Math.random()*420-80, life:1, color:[YELLOW,'#C9782F','#fff'][i%3]});
-  G.banner = { t:0, dur:1.5, big:'깜람쥐 격파!', small:'빼앗긴 도토리 10개를 되찾아요' }; mode='banner';
+  G.banner = { t:0, dur:1.5, big:'깜람쥐 격파!', small:'빼앗긴 도토리 10개를 되찾아요', onEnd: () => playStory(BOSS_DEFEAT, () => { mode='play'; }) }; mode='banner';
 }
 
 function update(dt){
   const st=G.st, p=G.p;
   if (mode==='banner'){
     G.banner.t += dt;
-    if (G.banner.t >= G.banner.dur){ mode='play'; G.banner=null; }
+    if (G.banner.t >= G.banner.dur){ const cb = G.banner.onEnd; mode='play'; G.banner=null; if (cb) cb(); }
     updateCamera(dt, true);
     return;
   }
@@ -1254,9 +1258,13 @@ function drawBossLayer(){
   if (!b || !b.active || b.gone) return;
   const blink = b.inv>0 && Math.floor(b.inv*16)%2===0;
   // 그림자
-  if (!b.dead){ ctx.fillStyle='rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(b.x+b.w/2-camX, oy+(ROWS-2)*T-2, 30, 6, 0, 0, 7); ctx.fill(); }
-  drawBadSquirrel(b.x+b.w/2-camX, oy+b.y+b.h+2, 84, {face:b.face, squash:b.squash, flash:blink, rot:b.dead?b.rot:0});
-  if (b.state==='jump' && !b.leapt){ ctx.fillStyle='#E2412E'; ctx.font=`22px ${DISPLAY}`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('!', b.x+b.w/2-camX, oy+b.y-34); }
+  ctx.fillStyle='rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(b.x+b.w/2-camX, oy+(ROWS-2)*T-2, 30, 6, 0, 0, 7); ctx.fill();
+  drawBadSquirrel(b.x+b.w/2-camX, oy+b.y+b.h+2, 84, {face:b.face, squash: b.dead ? .35 : b.squash, flash: !b.dead && blink});
+  if (b.dead){ // 어지러운 별
+    for (let i=0;i<3;i++){ const a = now*4 + i*2.1, sx = b.x+b.w/2-camX + Math.cos(a)*24, sy = oy+b.y-28 + Math.sin(a)*7;
+      ctx.fillStyle = YELLOW; ctx.font='16px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('★', sx, sy); }
+  }
+  if (b.state==='jump' && !b.leapt && !b.dead){ ctx.fillStyle='#E2412E'; ctx.font=`22px ${DISPLAY}`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('!', b.x+b.w/2-camX, oy+b.y-34); }
 }
 function drawMiniBurger(cx,cy,s){
   ctx.beginPath(); ctx.moveTo(cx-s/2, cy); ctx.bezierCurveTo(cx-s/2, cy-s*.5, cx+s/2, cy-s*.5, cx+s/2, cy); ctx.closePath(); ctx.fillStyle='#EDA43F'; ctx.fill(); line(2);
@@ -1300,7 +1308,7 @@ function drawHUD(){
   ctx.save(); ctx.translate(px0 + pw*prog, py+4); if (sq.complete) ctx.drawImage(sq, -11, -16, 22, 21); ctx.restore();
   // 보스 체력
   const b = G.st.boss;
-  if (b && b.active && !b.gone){
+  if (b && b.active && !b.gone && !b.dead){
     const bw = 200, bx = W/2 - bw/2, by = py + 18;
     rr(bx, by, bw, 26, 13); ctx.fillStyle='rgba(35,26,43,.9)'; ctx.fill(); line(2.5);
     ctx.fillStyle='#fff'; ctx.font=`14px ${DISPLAY}`; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText('깜람쥐', bx+12, by+14);
@@ -1348,12 +1356,13 @@ function drawBanner(){
   const y = levelTop + ROWS*T*.42;
   ctx.save();
   ctx.globalAlpha = Math.min(inK, 1-outK);
-  ctx.fillStyle='rgba(30,15,10,.55)'; ctx.fillRect(0, y-58, W, 116);
+  ctx.fillStyle='rgba(30,15,10,.55)'; ctx.fillRect(0, y-58, W, b.story ? 150 : 116);
   const s = 0.6 + 0.4*easeBack(inK);
   ctx.translate(W/2, y); ctx.scale(s,s);
   ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.font=`44px ${DISPLAY}`; ctx.lineWidth=10; ctx.strokeStyle=BROWN; ctx.strokeText(b.big, 0, -12); ctx.fillStyle=YELLOW; ctx.fillText(b.big, 0, -12);
   ctx.font=`22px ${DISPLAY}`; ctx.lineWidth=6; ctx.strokeText(b.small, 0, 28); ctx.fillStyle='#fff'; ctx.fillText(b.small, 0, 28);
+  if (b.story){ ctx.font=`700 15px ${FONT}`; ctx.fillStyle='#FFE29A'; ctx.fillText(b.story, 0, 62); }
   ctx.restore();
 }
 function easeBack(t){ const c=1.7; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); }
@@ -1368,6 +1377,7 @@ function render(){
     for (let x = -(titleCam % T) - T; x < W + T; x += T){ ctx.drawImage(tiles.groundTop, x, bottom-2*T, T, T); for (let y=bottom-T; y<H; y+=T) ctx.drawImage(tiles.ground, x, y, T, T); }
     ctx.restore(); return;
   }
+  if (mode==='story' && story && story.scenes[story.si].full){ ctx.restore(); drawStory(); return; }
   drawBackground(STAGE_DEFS[G.stageIdx].theme, camX);
   drawLevel();
   drawEntities();
@@ -1376,12 +1386,150 @@ function render(){
   drawBanner();
   drawHUD();
   if (mode==='play' || mode==='banner') drawControls();
+  if (mode==='story' && story) drawStory();
+}
+
+// ================== 이야기 (컷신 + 대화창) ==================
+// 줄거리: 춘천의 라람쥐가 원주 라모스버거 직영점에 줄 도토리 선물을 모았는데,
+// 도토리 도둑 깜람쥐가 자루째 훔쳐 달아남. 구멍 난 자루에서 도토리가 춘천→원주로 떨어짐.
+// 라람쥐는 도토리를 주우며 쫓아가 원주 라모스버거 앞에서 깜람쥐를 붙잡고 화해.
+const WHO = { ram:{name:'라람쥐', color:'#FDB600'}, kkam:{name:'깜람쥐', color:'#6E5F78'}, narr:{name:'이야기', color:'#2E5E4E'} };
+let story = null;
+function playStory(scenes, onDone){
+  story = { scenes, si:0, li:0, t:0, start:now, onDone };
+  mode = 'story'; touches.clear(); recomputeTouch();
+  $('skipBtn').hidden = false; $('pauseBtn').hidden = true;
+}
+function advanceStory(){
+  if (!story) return;
+  const line = story.scenes[story.si].lines[story.li];
+  if (story.t*30 < line.text.length){ story.t = 999; return; }   // 글자 다 보여주기
+  tone(740,.04,'square',.025);
+  story.li++; story.t = 0;
+  if (story.li >= story.scenes[story.si].lines.length){
+    story.si++; story.li = 0; story.start = now;
+    if (story.si >= story.scenes.length) endStory();
+  }
+}
+function endStory(){
+  if (!story) return;
+  const cb = story.onDone; story = null;
+  $('skipBtn').hidden = true; if (G && !G.over) $('pauseBtn').hidden = false;
+  input.jumpPressed = false; touches.clear(); recomputeTouch();
+  if (cb) cb();
+}
+const idleA = (k=1) => ({ sx:1 - Math.sin(now*3.2)*.012, sy:1 + Math.sin(now*3.2)*.018, rot:0, sway:Math.sin(now*1.6)*.9*k, stepL:{x:0,y:0}, stepR:{x:0,y:0} });
+const hopA = (t) => { const s = Math.abs(Math.sin(t*9)); return { sx:1-s*.05, sy:1+s*.06, rot:Math.sin(t*9)*.06, sway:0, stepL:{x:0,y:-s*3}, stepR:{x:0,y:-s*3} }; };
+function drawSack(x, gy, s, open){
+  ctx.save(); ctx.translate(x, gy);
+  ctx.beginPath(); ctx.moveTo(-s*.42,0); ctx.quadraticCurveTo(-s*.55,-s*.55,-s*.2,-s*.8); ctx.lineTo(s*.2,-s*.8); ctx.quadraticCurveTo(s*.55,-s*.55,s*.42,0); ctx.closePath();
+  ctx.fillStyle='#B88A55'; ctx.fill(); line(3);
+  ctx.strokeStyle='#7A5A2E'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-s*.22,-s*.78); ctx.lineTo(s*.22,-s*.78); ctx.stroke();
+  for (const [ax,ay] of [[-.12,-.86],[.1,-.9],[0,-.98]]) drawAcorn(s*ax, s*ay, s*.3);
+  ctx.restore();
+}
+function sceneGround(theme){
+  const tiles = TILES[theme], gy = levelTop + (ROWS-2)*T, off = (now*24) % T;
+  for (let x=-off-T; x<W+T; x+=T){ ctx.drawImage(tiles.groundTop, x, gy, T, T); for (let y=gy+T; y<H; y+=T) ctx.drawImage(tiles.ground, x, y, T, T); }
+  return gy;
+}
+const INTRO = [
+  { full:'forest', draw:(gy,t) => { drawSquirrel(W*.34, gy+2, 72, idleA()); drawSack(W*.7, gy, 70); for (let i=0;i<5;i++) drawAcorn(W*.7-44+i*22, gy-6, 16); },
+    lines:[ {who:'narr', text:'강원도 춘천. 라모스버거 단골 다람쥐 라람쥐가 살고 있었어요.'},
+            {who:'ram',  text:'원주에 라모스버거 직영점이 새로 생겼대! 1년 동안 모은 도토리를 선물하러 가야지.'} ] },
+  { full:'forest', draw:(gy,t) => { const k = Math.min(1, t/.6); const kx = W+70 - (W+70-W*.7)*k, ky = -Math.sin(k*Math.PI)*60;
+      drawSquirrel(W*.3, gy+2, 72, t<.6 ? idleA() : hopA(t)); drawBadSquirrel(kx, gy+ky, 86, {face:-1}); drawSack(kx+34, gy+ky-30, 46); },
+    lines:[ {who:'kkam', text:'흐흐흐! 이 도토리 자루는 이제 내 거다!'},
+            {who:'ram',  text:'앗! 내 도토리 선물 돌려줘!'} ] },
+  { full:'forest', draw:(gy,t) => { const kx = W*.62 + Math.min(t,3)*90;
+      drawSquirrel(W*.24, gy+2, 72, idleA(2)); drawBadSquirrel(kx, gy - Math.abs(Math.sin(t*10))*6, 86, {face:1}); drawSack(kx-30, gy-34, 46);
+      for (let i=0;i<8;i++){ const ax = kx - 50 - i*34, fall = Math.min(1, (t*1.6 - i*.18)); if (fall>0) drawAcorn(ax, gy - 60 + fall*52, 15); } },
+    lines:[ {who:'narr', text:'깜람쥐의 자루에는 구멍이 나 있었어요. 도토리가 춘천부터 원주까지 줄줄 떨어졌지요.'},
+            {who:'ram',  text:'떨어진 도토리를 주우면서 원주 라모스버거까지 쫓아가자!'} ] },
+  { full:'forest', mission:true, draw:(gy,t) => {
+      ctx.fillStyle='rgba(20,30,25,.55)'; ctx.fillRect(0,0,W,H);
+      const cw = Math.min(W-40, 340), cx = W/2-cw/2, cy = levelTop + 40;
+      rr(cx, cy, cw, 250, 22); ctx.fillStyle='#FFF7E8'; ctx.fill(); line(4);
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      rr(W/2-60, cy-16, 120, 32, 16); ctx.fillStyle=BROWN; ctx.fill(); ctx.fillStyle='#fff'; ctx.font=`18px ${DISPLAY}`; ctx.fillText('MISSION', W/2, cy);
+      const rows = [['⏱','2분 30초 안에'],['acorn','도토리 77개 되찾기'],['boss','원주에서 깜람쥐 붙잡기']];
+      rows.forEach(([ic,tx],i) => { const yy = cy + 62 + i*60;
+        if (ic==='acorn') drawAcorn(cx+46, yy, 30); else if (ic==='boss') drawBadSquirrel(cx+46, yy+22, 46, {face:1}); else { ctx.font='26px sans-serif'; ctx.fillStyle=BROWN; ctx.fillText(ic, cx+46, yy); }
+        ctx.textAlign='left'; ctx.fillStyle=BROWN; ctx.font=`21px ${DISPLAY}`; ctx.fillText(tx, cx+80, yy); ctx.textAlign='center'; });
+    },
+    lines:[ {who:'narr', text:'모든 미션을 해내면 원주 라모스버거에서 진짜 선물이 기다려요. 준비됐나요?'} ] },
+];
+const BOSS_INTRO = [
+  { lines:[ {who:'kkam', text:'여기까지 쫓아오다니! 하지만 도토리는 절대 못 돌려줘!'},
+            {who:'ram',  text:'깜람쥐! 원주 가게 앞에서 더는 못 도망가!'},
+            {who:'narr', text:'점프 공격 뒤 멈춰 있을 때 깜람쥐 머리를 3번 밟아요!'} ] },
+];
+const BOSS_DEFEAT = [
+  { lines:[ {who:'kkam', text:'으아앙… 미안해. 나도 라모스버거가 너무 먹고 싶었어.'},
+            {who:'ram',  text:'그럼 도토리 돌려받고, 같이 들어가자!'},
+            {who:'narr', text:'깜람쥐가 도토리 10개를 돌려줬어요. 모두 주워서 매장 문으로!'} ] },
+];
+const ENDING = [
+  { full:'town', draw:(gy,t) => {
+      const save = camX; camX = 0; drawShop({ x: W*.64, y: (ROWS-4)*T, w:T, h:2*T }); camX = save;
+      for (let i=0;i<9;i++) drawAcorn(W*.52 + (i%5)*12 - 24, gy - 8 - Math.floor(i/5)*12, 16);
+      drawBadSquirrel(W*.15, gy+2, 74, {face:1});
+      drawSquirrel(W*.37, gy+2, 72, hopA(t));
+      for (let i=0;i<26;i++){ const cx = ((i*53 + t*40) % (W+40)) - 20, cy = ((t*90 + i*71) % (gy+40)) - 20; ctx.fillStyle = [YELLOW,'#E2412E','#74C043','#5BA7D8'][i%4]; ctx.save(); ctx.translate(cx, cy); ctx.rotate(t*3+i); ctx.fillRect(-4,-2,8,4); ctx.restore(); }
+    },
+    lines:[ {who:'narr', text:'원주 라모스버거 도착! 되찾은 도토리 선물을 무사히 전했어요.'},
+            {who:'kkam', text:'라람쥐, 고마워. 다음엔 나도 줄 서서 사 먹을게.'},
+            {who:'ram',  text:'좋아! 다음엔 춘천 본점에서도 만나자!'},
+            {who:'narr', text:'축하해요! 다음 화면을 라모스버거 직원에게 보여 주세요.'} ] },
+];
+
+function wrapText(text, maxW){
+  const out = []; let cur = '';
+  for (const ch of text){ if (ctx.measureText(cur+ch).width > maxW && cur){ out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; }
+  if (cur) out.push(cur); return out;
+}
+function drawDialogue(){
+  const sc = story.scenes[story.si], ln = sc.lines[story.li], who = WHO[ln.who];
+  const bw = Math.min(W-24, 520), bh = 124, bx = (W-bw)/2;
+  const by = portrait && ctrlZone > bh+30 ? H - ctrlZone + 16 : H - bh - 14 - (portrait?0:0);
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,.25)'; rr(bx+3, by+6, bw, bh, 20); ctx.fill();
+  rr(bx, by, bw, bh, 20); ctx.fillStyle='#FFF7E8'; ctx.fill(); line(3.5);
+  // 초상화
+  const px = bx+48, py = by+60;
+  ctx.beginPath(); ctx.arc(px, py, 34, 0, 7); ctx.fillStyle = who.color; ctx.fill(); line(3);
+  ctx.save(); ctx.beginPath(); ctx.arc(px, py, 31, 0, 7); ctx.clip();
+  if (ln.who==='ram' && sq.complete) ctx.drawImage(sq, px-36, py-30, 72, 69);
+  else if (ln.who==='kkam') drawBadSquirrel(px-4, py+56, 92, {face:1});
+  else { drawAcorn(px, py+2, 40); }
+  ctx.restore();
+  // 이름표
+  ctx.font=`15px ${DISPLAY}`; const nw = ctx.measureText(who.name).width + 22;
+  rr(bx+92, by-14, nw, 28, 14); ctx.fillStyle = ln.who==='kkam' ? '#3B2E45' : BROWN; ctx.fill(); line(2);
+  ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(who.name, bx+92+nw/2, by);
+  // 본문 (한 글자씩)
+  ctx.font=`700 16px ${FONT}`; ctx.fillStyle='#3B1C1C'; ctx.textAlign='left'; ctx.textBaseline='top';
+  const shown = ln.text.slice(0, Math.floor(story.t*30));
+  const rows = wrapText(shown, bw-112);
+  rows.slice(0,4).forEach((r,i) => ctx.fillText(r, bx+94, by+24+i*23));
+  if (story.t*30 >= ln.text.length && Math.floor(now*2.5)%2===0){ ctx.fillStyle=BROWN; ctx.font='14px sans-serif'; ctx.textAlign='right'; ctx.fillText('▼ 터치', bx+bw-14, by+bh-24); }
+  ctx.restore();
+}
+function drawStory(){
+  const sc = story.scenes[story.si];
+  if (sc.full){
+    drawBackground(sc.full, now*24);
+    const gy = sceneGround(sc.full);
+    sc.draw && sc.draw(gy, now - story.start);
+  }
+  drawDialogue();
 }
 
 // ================== 진행 ==================
 function frame(ts){
   const dt = Math.min(1/30, (ts - last)/1000 || 0); last = ts; now = ts/1000;
   if (mode==='title'){ titleCam += dt*40; }
+  else if (mode==='story' && story){ story.t += dt; }
   else if ((mode==='play' || mode==='banner') && G && !G.over){
     const steps = 2; for (let i=0;i<steps && !G.over && (mode==='play'||mode==='banner'); i++) update(dt/steps);
   }
@@ -1406,7 +1554,7 @@ function startGame(){
   touches.clear(); recomputeTouch(); input.jumpPressed=false;
   newGame();
   show('title', false); show('result', false); show('how', false);
-  $('pauseBtn').hidden = false;
+  playStory(INTRO, () => { mode = 'banner'; });
   clearInterval(clockTimer);
 }
 function pauseGame(){ if (mode!=='play' && mode!=='banner') return; G.prevMode = mode; mode='pause'; show('pause', true); }
@@ -1421,7 +1569,7 @@ function winGame(){
   $('pauseBtn').hidden = true;
   try{ if (G.time > bestLeft()) localStorage.setItem('ramos_adv_best', Math.ceil(G.time)); }catch(e){}
   for (let i=0;i<40;i++) G.parts.push({x:G.p.x, y:G.p.y, vx:(Math.random()-.5)*500, vy:-Math.random()*500-100, life:1.2, color:[YELLOW,'#E2412E','#74C043','#fff'][i%4]});
-  setTimeout(() => showResult(true), 900);
+  setTimeout(() => playStory(ENDING, () => { mode='result'; showResult(true); }), 700);
 }
 
 let clockTimer = null;
@@ -1442,7 +1590,7 @@ function showResult(win, reason){
   $('voucher').hidden = !win;
   const msg = $('resMsg');
   if (win){ msg.hidden = true; stamped=false; $('staffBtn').classList.remove('done'); $('staffTxt').textContent='직원 확인 (2초간 꾹 누르기)'; tickClock(); clearInterval(clockTimer); clockTimer=setInterval(tickClock,1000); }
-  else { msg.hidden = false; msg.textContent = left>0 ? `스테이지 ${G.stageIdx+1}까지 왔어요! 오늘 ${left}번 더 도전할 수 있어요.` : '오늘 도전을 모두 사용했어요. 내일 다시 만나요!'; }
+  else { msg.hidden = false; msg.textContent = '깜람쥐: "흐흐, 도토리는 내가 가져간다!" · ' + (left>0 ? `스테이지 ${G.stageIdx+1}까지 쫓아왔어요. 오늘 ${left}번 더 도전할 수 있어요.` : '오늘 도전을 모두 사용했어요. 내일 다시 쫓아가요!'); }
   const rb = $('retryBtn'); rb.disabled = left<=0; rb.textContent = left>0 ? `다시 도전 (${left})` : '내일 다시';
   show('result', true);
 }
@@ -1468,6 +1616,7 @@ $('homeBtn').onclick = () => { clearInterval(clockTimer); show('result', false);
 $('howBtn').onclick = () => show('how', true);
 $('howClose').onclick = () => show('how', false);
 $('pauseBtn').onclick = pauseGame;
+$('skipBtn').onclick = () => { tone(520,.05,'square',.03); endStory(); };
 $('resumeBtn').onclick = resumeGame;
 $('quitBtn').onclick = () => { show('pause', false); mode='play'; gameOver('도전을 포기했어요'); };
 $('muteBtn').onclick = () => { muted=!muted; $('muteBtn').textContent = muted?'🔇':'🔊'; };
