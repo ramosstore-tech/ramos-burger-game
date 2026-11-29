@@ -245,16 +245,16 @@ const STAGE_DEFS = [
     ['','','','..o.o.o.....','','........E...','############','############'],
   ]},
   { name:'춘천 · 공지천 호수와 소양강', city:'춘천', theme:'lake', signs:[[3,'호수에 빠지면 하트 -1']], segs:[
-    ['','','','...o.o.o..','','.S........','##########','##########'],
+    ['','','','...o.o.o..','','.S..o.o...','##########','##########'],
     ['','','....o..o..o....','','......M........','','##~~~~~~~~~~~##','##~~~~~~~~~~~##'],
     ['','..........w....','...?B?.........','.........o.o...','','.......B..c....','###############','###############'],
     ['.......w.......','','','..o..o..o..o...','.===..===..===.','','#~~~~~~~~~~~~~#','#~~~~~~~~~~~~~#'],
     ['','','..?.?.........','.......o...o..','','..F..B.c...c..','##############','##############'],
     ['.........w........','','...o...o...o...o..','','....M......M......','','#~~~~~~~~~~~~~~~~#','#~~~~~~~~~~~~~~~~#'],
-    ['','','','..o.o.o...','','......E...','##########','##########'],
+    ['','','','..o.o.o...','','..o.o.E...','##########','##########'],
   ]},
   { name:'춘천 · 구봉산 카페거리', city:'춘천', theme:'hill', signs:[[3,'구봉산을 올라가요!']], segs:[
-    ['','','','..o.o.o.','','.S......','########','########'],
+    ['','','','..o.o.o.','','.S.o.o..','########','########'],
     ['','','....o..o..o.o.o.','..........######','.......#########','....############','################','################'],
     ['','....o....o....','','##..V....V..##','##..........##','##..........##','##..........##','##..........##'],
     ['...?H?........','.........o.o..','..F......B.c..','##############','##############','##############','##############','##############'],
@@ -262,7 +262,7 @@ const STAGE_DEFS = [
     ['','','','..o.o.o...','','......E...','##########','##########'],
   ]},
   { name:'원주 · 소금산 출렁다리', city:'원주', theme:'canyon', signs:[[3,'원주 도착! 다리에서 떨어지지 마세요']], segs:[
-    ['','','','..o.o.o.','','.S......','########','########'],
+    ['','','','..o.o.o.','','.S.o.o..','########','########'],
     ['.......w.........','','','..o.o..o.oc.o.o..','.====..====..====','','#................','#................'],
     ['','','..B.?.?.......','','.........^^...','.........BB.c.','##############','##############'],
     ['','','','.....o....o...','','....V....V....','#............#','#............#'],
@@ -271,11 +271,11 @@ const STAGE_DEFS = [
     ['','','','..o.o.o...','','......E...','##########','##########'],
   ]},
   { name:'원주 · 치악산 아래 라모스버거', city:'원주', theme:'town', signs:[[3,'라모스버거까지 조금만 더!']], segs:[
-    ['','','','...o.o.o..','','.S........','##########','##########'],
+    ['','','','...o.o.o..','','.S..o.o.o.','##########','##########'],
     ['..........w.........','','....o.....o.....o...','.........BBB........','...BBB...BBB...BBB..','...BBB...BBB...BBB..','##.BBB...BBB...BBB.#','##.BBB...BBB...BBB.#'],
     ['','','....?H?......','.........o.o.','','..F.....Bc...','#############','#############'],
     ['','','','','......o....o.....','..c..^^^..^^^.c..','#################','#################'],
-    ['','','','..o.o.o.o........','','..c..............','#################','#################'],
+    ['','','','..o.o.o.o........','','..c...o.o.o.o....','#################','#################'],
     ['','','.....o.o..........o.o.......','....=====.........=====.....','','.F...........K.........D....','############################','############################'],
   ]},
 ];
@@ -312,7 +312,8 @@ function buildStage(def){
   return st;
 }
 const STAGES_PREVIEW = STAGE_DEFS.map(buildStage);
-const TOTAL_ACORNS = STAGES_PREVIEW.reduce((a,s) => a + s.acorns.length + Object.values(s.boxes).filter(b=>b.kind==='acorn').length, 0);
+const BOX_ACORNS = 3;   // 황금 상자 하나에서 나오는 도토리 수
+const TOTAL_ACORNS = STAGES_PREVIEW.reduce((a,s) => a + s.acorns.length + Object.values(s.boxes).filter(b=>b.kind==='acorn').length*BOX_ACORNS, 0);
 const REQ = 77;   // 매장 입장에 필요한 도토리 수 (사장 지정)
 document.querySelectorAll('.reqN').forEach(e => e.textContent = REQ);
 
@@ -548,8 +549,9 @@ function hitBox(tx,ty){
     fxText('보호막!', tx*T+16, ty*T-10, '#E2412E', 20);
     G.fx.push({type:'burger', x:tx*T+16, y:ty*T, t:0});
   } else {
-    G.acorns++; sfx.acorn(); buzz(10);
+    G.acorns += BOX_ACORNS; sfx.acorn(); buzz(10);   // 황금 상자 = 도토리 3개
     G.fx.push({type:'popAcorn', x:tx*T+16, y:ty*T, t:0});
+    fxText('+'+BOX_ACORNS, tx*T+16, ty*T-34, '#C9782F', 18);
   }
   // 상자 위 적도 튕겨냄
   for (const e of G.st.enemies) if (e.alive && Math.abs((e.x+e.w/2)-(tx*T+16))<24 && Math.abs((e.y+e.h)-(ty*T))<6) killEnemy(e, true);
@@ -627,7 +629,7 @@ function updateBoss(dt, prevBottom){
   }
   b.t += dt; b.inv = Math.max(0, b.inv-dt); b.squash = Math.max(0, b.squash - dt*4);
   const phase = 3 - b.hp;                       // 0 → 1 → 2 : 맞을수록 빨라짐
-  const spd = 75 + phase*40;
+  const spd = 60 + phase*28;
   const bc = b.x + b.w/2, dx = (p.x + p.w/2) - bc;
   switch (b.state){
     case 'intro':
@@ -636,7 +638,7 @@ function updateBoss(dt, prevBottom){
       break;
     case 'walk':
       b.face = dx >= 0 ? 1 : -1; b.vx = b.face*spd;
-      if (b.t > 1.5 - phase*.35){
+      if (b.t > 1.7 - phase*.3){
         b.state = b.next; b.next = b.next==='jump' ? 'throw' : 'jump';
         if (phase>=2 && Math.random()<.4) b.state = 'jump';
         b.t=0; b.vx=0; b.thrown=0; b.leapt=false;
@@ -648,13 +650,13 @@ function updateBoss(dt, prevBottom){
         if (b.t > .45 - phase*.08){ b.leapt = true; b.vy = -720; b.vx = Math.max(-280-phase*50, Math.min(280+phase*50, dx/.95)); sfx.jump(); }
       } else if (b.onGround && b.vy >= 0 && b.t > .6){
         G.shake = .45; sfx.stomp(); buzz(60); shockwave(bc, b.y+b.h);
-        if (p.onGround && Math.abs(dx) < 105) hurt(bc);
+        if (p.onGround && Math.abs(dx) < 85) hurt(bc);
         b.state='recover'; b.t=0; b.vx=0;
       }
       break;
     case 'throw': {
       b.vx = 0; b.face = dx >= 0 ? 1 : -1;
-      const n = 1 + phase;
+      const n = Math.min(2, 1 + phase);
       if (b.thrown < n && b.t > .45 + b.thrown*.32){
         b.thrown++;
         const aim = dx + (Math.random()-.5)*60 + p.vx*.35;
@@ -665,7 +667,7 @@ function updateBoss(dt, prevBottom){
       break; }
     case 'recover':                                // 공격 직후 잠깐 멈춤 = 밟을 기회
       b.vx = 0;
-      if (b.t > .8 - phase*.18){ b.state='walk'; b.t=0; }
+      if (b.t > 1.15 - phase*.15){ b.state='walk'; b.t=0; }
       break;
     case 'hurt':
       if (b.onGround && b.t > .5){ b.state='walk'; b.t=0; b.vx=0; }
