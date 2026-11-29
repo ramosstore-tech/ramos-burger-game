@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>반짝반짝 꿈의 유튜버</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<!-- canvas-confetti (github.com/catdad/canvas-confetti, ISC) -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+:root{--pink:#ff6fae;--pink2:#ffb3d4;--lav:#b9a3ff;--mint:#7ee0c3;--sky:#8fd3ff;--yel:#ffe27a;--ink:#5a3d5c;--card:#fffafd}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Jua',system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,#ffe3f1 0%,#efe4ff 50%,#dff7ff 100%);background-attachment:fixed;overflow-x:hidden}
+#bgdeco{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#bgdeco span{position:absolute;bottom:-40px;font-size:22px;opacity:.45;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-110vh) rotate(30deg)}}
+#app{position:relative;z-index:1;max-width:480px;margin:0 auto;min-height:100dvh;padding:10px 14px 30px;display:flex;flex-direction:column}
+#hud{display:none;align-items:center;gap:8px;background:#fff;border-radius:20px;padding:8px 12px;box-shadow:0 4px 0 #f3c6dd;margin-bottom:10px}
+#hud .ch{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .pill{background:#fff0f7;border-radius:14px;padding:4px 10px;font-size:15px}
+#screen{flex:1;display:flex;flex-direction:column;gap:12px;animation:pop .35s ease}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:26px;padding:16px;box-shadow:0 6px 0 #f1c3dc,0 10px 24px rgba(200,120,170,.18);text-align:center}
+h1{margin:6px 0;font-size:34px;line-height:1.15;color:var(--pink);text-shadow:3px 3px 0 #fff,5px 5px 0 #ffd0e6}
+h2{margin:4px 0 8px;font-size:24px}
+p{margin:6px 0;font-size:17px;line-height:1.45}
+.small{font-size:14px;opacity:.8}
+.btn{font-family:inherit;font-size:21px;border:0;border-radius:999px;padding:14px 22px;color:#fff;background:linear-gradient(180deg,#ff8cc0,#ff5fa2);box-shadow:0 5px 0 #d94486;cursor:pointer;width:100%;transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #d94486}
+.btn.mint{background:linear-gradient(180deg,#9cf0d6,#4fd1ab);box-shadow:0 5px 0 #2fa785}
+.btn.lav{background:linear-gradient(180deg,#cdbaff,#9c82ff);box-shadow:0 5px 0 #7a5fe0}
+.btn.yel{background:linear-gradient(180deg,#ffeaa0,#ffc94d);box-shadow:0 5px 0 #e0a22a;color:#7a4e00}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 5px 0 #e9cfe0}
+.btn:disabled{filter:grayscale(.8);opacity:.6}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.col{display:flex;flex-direction:column;gap:10px}
+.link{font-family:inherit;background:none;border:0;color:#a06a9a;text-decoration:underline;font-size:15px;cursor:pointer;padding:6px}
+/* avatar */
+.ava{display:block;margin:0 auto;overflow:visible}
+.ava .eyes{transform-box:view-box;transform-origin:100px 112px;animation:blink 4s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.ava.talk{animation:bob .32s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-5px) rotate(1.5deg)}}
+.ava.idle{animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateY(-4px)}}
+/* select */
+.toggle{display:flex;gap:10px}
+.toggle button{flex:1;font-family:inherit;font-size:20px;padding:12px;border-radius:20px;border:3px solid #f6d5e6;background:#fff;color:var(--ink);cursor:pointer}
+.toggle button.on{border-color:var(--pink);background:#fff0f7;transform:scale(1.03)}
+.sw{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.sw button{width:40px;height:40px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #eed;cursor:pointer}
+.sw button.on{box-shadow:0 0 0 3px var(--pink);transform:scale(1.12)}
+.lbl{font-size:16px;margin:10px 0 6px;text-align:left}
+input[type=text]{width:100%;font-family:inherit;font-size:19px;padding:12px 14px;border-radius:16px;border:3px solid #f6d5e6;outline:none;color:var(--ink);background:#fff}
+input[type=text]:focus{border-color:var(--pink)}
+/* steps */
+.steps{display:flex;justify-content:space-between;background:#fff;border-radius:18px;padding:8px 10px;font-size:13px}
+.steps div{flex:1;text-align:center;opacity:.4}
+.steps div b{display:block;font-size:20px;font-weight:normal}
+.steps div.on{opacity:1;color:var(--pink)}.steps div.done{opacity:.85}
+/* stage */
+.stage{position:relative;border-radius:26px;padding:18px 10px 8px;overflow:hidden;border:5px solid #fff;box-shadow:0 6px 0 #f1c3dc}
+.stage .recdot{position:absolute;left:14px;top:10px;font-size:14px;background:#fff;border-radius:10px;padding:2px 8px;color:#e33}
+.stage .recdot.live{animation:blinkdot 1s infinite}
+@keyframes blinkdot{50%{opacity:.3}}
+.stage .prop{position:absolute;font-size:34px;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px) rotate(8deg)}}
+.stage .corner{position:absolute;width:22px;height:22px;border:4px solid rgba(255,255,255,.9)}
+.c1{left:10px;top:34px;border-right:0!important;border-bottom:0!important}.c2{right:10px;top:34px;border-left:0!important;border-bottom:0!important}
+.c3{left:10px;bottom:10px;border-right:0!important;border-top:0!important}.c4{right:10px;bottom:10px;border-left:0!important;border-top:0!important}
+.caption{position:relative;margin:4px auto 6px;background:rgba(255,255,255,.92);border-radius:14px;padding:6px 10px;font-size:15px;max-width:92%;min-height:30px}
+.bubble{background:#fff;border-radius:20px;padding:12px 14px;font-size:17px;line-height:1.5;position:relative;border:3px dashed var(--pink2)}
+/* recorder */
+.rec-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.rec-btn{position:relative;width:96px;height:96px;border-radius:50%;border:0;font-size:40px;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ff9ec9,#ff4f93);box-shadow:0 6px 0 #d63d7d,0 0 0 8px #ffe0ef;color:#fff}
+.rec-btn.on{background:radial-gradient(circle at 35% 30%,#ff7b7b,#e62e4d);animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 6px 0 #b8213b,0 0 0 16px #ffd0d8}}
+.rec-btn svg{position:absolute;inset:-8px;width:112px;height:112px;transform:rotate(-90deg);pointer-events:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.chips button{font-family:inherit;font-size:15px;border-radius:14px;border:2px solid #f6d5e6;background:#fff;padding:6px 10px;color:var(--ink);cursor:pointer}
+.chips button.on{border-color:var(--lav);background:#f2edff}
+/* topics */
+.topic{display:flex;align-items:center;gap:12px;text-align:left;font-family:inherit;color:var(--ink);font-size:20px;background:#fff;border:3px solid #f6d5e6;border-radius:22px;padding:12px 14px;cursor:pointer;position:relative}
+.topic .em{font-size:40px}.topic small{display:block;font-size:14px;opacity:.7}
+.topic .hot{position:absolute;right:10px;top:-10px;background:#ff5f7e;color:#fff;font-size:13px;border-radius:10px;padding:2px 8px}
+.topic:active{transform:scale(.98)}
+/* edit game */
+.edit-area{position:relative;height:300px;border-radius:22px;background:repeating-linear-gradient(90deg,#2d2440 0 46px,#3a2f52 46px 50px);overflow:hidden;display:flex;align-items:center;justify-content:center;padding:20px}
+.ea-info{position:absolute;top:8px;left:0;right:0;color:#fff;font-size:17px}
+.item{position:absolute;font-size:42px;background:none;border:0;cursor:pointer;animation:appear .25s ease;padding:4px;touch-action:manipulation}
+.item.hit{transform:scale(1.8);opacity:0;transition:.25s}
+@keyframes appear{from{transform:scale(0)}to{transform:scale(1)}}
+/* thumbnail */
+.thumb{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;display:flex;align-items:center;border:4px solid #fff;box-shadow:0 4px 0 #f1c3dc}
+.thumb .t-ava{width:42%;height:100%;display:flex;align-items:flex-end}
+.thumb .t-ava svg{width:100%;height:auto}
+.thumb .t-title{flex:1;font-size:21px;line-height:1.2;color:#fff;text-shadow:2px 2px 0 #c2307a,-2px -2px 0 #c2307a,2px -2px 0 #c2307a,-2px 2px 0 #c2307a;padding:8px;text-align:left}
+.thumb .t-em{position:absolute;right:8px;top:6px;font-size:34px}
+.opt{font-family:inherit;font-size:17px;text-align:left;background:#fff;border:3px solid #f6d5e6;border-radius:16px;padding:10px 12px;color:var(--ink);cursor:pointer}
+.opt.on{border-color:var(--pink);background:#fff0f7}
+/* upload */
+.big{font-size:44px;color:var(--pink)}
+.bar{height:16px;background:#ffe6f2;border-radius:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff8cc0,#b9a3ff);border-radius:10px;transition:width .4s}
+.cmt{display:flex;gap:8px;align-items:flex-start;text-align:left;background:#fff;border-radius:16px;padding:8px 10px;font-size:16px;animation:pop .4s ease both}
+.cmt .pf{font-size:24px}
+.stats{display:flex;gap:8px}.stats div{flex:1;background:#fff;border-radius:16px;padding:8px;font-size:14px}.stats b{display:block;font-size:22px;font-weight:normal;color:var(--pink)}
+/* hub */
+.room{position:relative;border-radius:26px;background:linear-gradient(#fff6fb,#ffe9f4);padding:10px;overflow:hidden;box-shadow:0 6px 0 #f1c3dc}
+.room .shelf{position:absolute;top:14px;left:14px;font-size:24px}
+.room .win{position:absolute;top:14px;right:14px;width:70px;height:56px;border-radius:12px;background:linear-gradient(#bfe9ff,#e6f7ff);border:4px solid #fff;box-shadow:0 2px 0 #f1c3dc}
+.room .floor{position:absolute;left:0;right:0;bottom:0;height:46px;background:#ffd6e8}
+.room .ava{position:relative}
+.rank{display:inline-block;background:linear-gradient(90deg,#ffd2e7,#e4dbff);border-radius:14px;padding:4px 12px;font-size:16px}
+.vid{display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:10px;text-align:left}
+.vid .em{font-size:30px}.vid .tt{flex:1;font-size:16px}.vid .tt small{display:block;opacity:.7;font-size:13px}
+.vid button{font-family:inherit;font-size:16px;border:0;border-radius:14px;background:var(--pink);color:#fff;padding:8px 12px;cursor:pointer}
+/* modal / toast */
+#modal{position:fixed;inset:0;background:rgba(90,61,92,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#modal .card{max-width:440px;width:100%;animation:pop .3s ease}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#5a3d5c;color:#fff;border-radius:16px;padding:10px 16px;font-size:16px;z-index:30;display:none;max-width:90%;text-align:center}
+.award{font-size:96px;animation:spin 2.5s ease-in-out infinite}
+@keyframes spin{50%{transform:rotate(-8deg) scale(1.08)}}
+.cert{border:6px double #ffb3d4;border-radius:22px;padding:14px;background:#fffdf5}
+</style>
+</head>
+<body>
+<div id="bgdeco"></div>
+<div id="app">
+  <div id="hud"><span id="hudCh" class="ch"></span><span class="pill">👥 <span id="hudSubs">0</span></span><span class="pill" id="hudEn"></span></div>
+  <div id="screen"></div>
+</div>
+<div id="modal"><div class="card" id="modalCard"></div></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmt(n){n=Math.round(n);if(n<10000)return n.toLocaleString('ko-KR');if(n<1e8){const v=n/1e4;return (v<100?v.toFixed(1):Math.round(v)).toString().replace(/\.0$/,'')+'만'}return (n/1e8).toFixed(1).replace(/\.0$/,'')+'억'}
+function toast(t,ms=2400){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms)}
+function boom(big){if(window.confetti){confetti({particleCount:big?160:70,spread:big?100:70,origin:{y:.6},colors:['#ff6fae','#b9a3ff','#7ee0c3','#ffe27a','#8fd3ff']})}}
+(function deco(){const d=$('#bgdeco');const em=['💖','⭐','🎀','✨','🌸','🫧'];for(let i=0;i<14;i++){const s=document.createElement('span');s.textContent=pick(em);s.style.left=rand(0,100)+'%';s.style.animationDuration=rand(12,26)+'s';s.style.animationDelay=(-rand(0,26))+'s';d.appendChild(s)}})();
+
+/* ---------- audio ---------- */
+let AC=null;
+function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type='sine',v=.12,when=0){try{const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;const t=a.currentTime+when;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
+const SFX={
+  pop:()=>tone(700,.12,'triangle'),
+  click:()=>tone(520,.08,'triangle',.08),
+  ding:()=>{tone(880,.15);tone(1320,.25,'sine',.1,.08)},
+  bad:()=>tone(180,.22,'square',.06),
+  coin:()=>{tone(988,.08,'square',.06);tone(1319,.25,'square',.06,.08)},
+  fan:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',.12,i*.12))
+};
+document.addEventListener('click',e=>{if(e.target.closest('button'))SFX.click()},true);
+
+/* ---------- state ---------- */
+const SAVE='dream_youtuber_v1';
+const HAIR=['#7a4a32','#3a2a2a','#ff9ec4','#b39ddb','#f2c14e'];
+const OUTFIT=['#ff8fb8','#7ee0c3','#ffd36e','#8fc9ff','#c7a8ff'];
+const MAXEN=3;
+let S=fresh();
+function fresh(){return{gender:'girl',hair:HAIR[0],outfit:OUTFIT[0],name:'',channel:'',subs:0,energy:MAXEN,day:1,videos:[],ms:[],evIdx:0,lastTopic:null,done:false}}
+const REC={}; // video index -> recording (this session only)
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.channel)return s}catch(e){}return null}
+
+/* ---------- content ---------- */
+const TOPICS=[
+ {id:'slime',em:'🫧',name:'슬라임 만들기',line:'오늘은 말랑말랑 슬라임을 만들어 볼게요!',bg:'linear-gradient(#c9f2e7,#a6e8d6)',props:['🫧','💚','🧪']},
+ {id:'muk',em:'🍓',name:'딸기 먹방',line:'오늘은 새콤달콤 딸기를 먹어 볼게요!',bg:'linear-gradient(#ffd6de,#ffb8c8)',props:['🍓','🍰','🥛']},
+ {id:'dance',em:'💃',name:'댄스 챌린지',line:'오늘은 신나는 춤 챌린지에 도전할게요!',bg:'linear-gradient(#e4d9ff,#cbb9ff)',props:['🎵','✨','🪩']},
+ {id:'pet',em:'🐶',name:'강아지 브이로그',line:'오늘은 귀여운 강아지랑 하루를 보낼게요!',bg:'linear-gradient(#fff0c9,#ffe199)',props:['🐶','🦴','🐾']},
+ {id:'draw',em:'🎨',name:'그림 그리기',line:'오늘은 예쁜 공주님 그림을 그려 볼게요!',bg:'linear-gradient(#d9f0ff,#b5e1ff)',props:['🎨','🖍️','🌈']},
+ {id:'unbox',em:'🎁',name:'선물 언박싱',line:'오늘은 두근두근 선물 상자를 열어 볼게요!',bg:'linear-gradient(#ffe0f0,#ffc4e1)',props:['🎁','🎀','💝']},
+ {id:'cook',em:'🧁',name:'컵케이크 만들기',line:'오늘은 달콤한 컵케이크를 만들어 볼게요!',bg:'linear-gradient(#ffe9d6,#ffd2b0)',props:['🧁','🍒','🥄']},
+ {id:'sci',em:'🔬',name:'신기한 과학 실험',line:'오늘은 보글보글 신기한 실험을 해 볼게요!',bg:'linear-gradient(#d7fff3,#b9f5ff)',props:['🔬','🌋','⚗️']},
+ {id:'dress',em:'👗',name:'인형 옷 갈아입히기',line:'오늘은 인형에게 예쁜 옷을 입혀 줄게요!',bg:'linear-gradient(#fde2ff,#f3c2ff)',props:['👗','👑','🧸']},
+ {id:'song',em:'🎤',name:'동요 부르기',line:'오늘은 제가 좋아하는 노래를 불러 볼게요!',bg:'linear-gradient(#fff6c2,#ffe88a)',props:['🎤','🎶','⭐']}
+];
+const EVENTS=[
+ {who:'😠 악플러',q:'"이 영상 재미없어!"',o:[['나도 너 싫어! 흥!',-1,'화를 내면 더 큰 싸움이 돼요. 고운 말이 훨씬 멋져요!'],['의견 고마워요! 더 재밌게 만들어 볼게요 😊',1,'멋져요! 고운 말은 구독자를 늘려 줘요.'],['신고하고 신경 쓰지 않기 🚫',1,'잘했어요! 나쁜 댓글은 신고하고 마음에 담아 두지 않아요.']]},
+ {who:'🤔 모르는 사람',q:'"너 어느 학교 다녀? 집은 어디야?"',o:[['○○초등학교고, 우리 집은...',-1,'앗! 학교, 집 주소, 전화번호는 절대 알려 주면 안 돼요.'],['비밀이에요! 개인정보는 소중하니까요 🔒',1,'정답! 개인정보는 나를 지키는 보물이에요.']]},
+ {who:'🎁 수상한 사람',q:'"선물 줄게! 엄마 휴대폰 비밀번호 알려 줘~"',o:[['좋아요! 비밀번호는...',-1,'위험해요! 비밀번호는 절대 다른 사람에게 알려 주면 안 돼요.'],['싫어요! 엄마 아빠께 말씀드릴게요',1,'최고예요! 이상한 부탁을 받으면 꼭 어른께 알려요.']]},
+ {who:'🎵 친구',q:'"좋아하는 가수 노래, 허락 없이 그냥 넣어도 돼?"',o:[['그냥 넣으면 되지~',-1,'다른 사람이 만든 노래나 그림은 허락 없이 쓰면 안 돼요. 이걸 저작권이라고 해요.'],['무료 음악이나 내가 만든 소리를 쓸래!',1,'맞아요! 저작권을 지키는 게 진짜 유튜버예요.']]},
+ {who:'🥺 내 마음',q:'"구독자가 생각만큼 안 늘어서 속상해..."',o:[['다 그만둘래...',-1,'괜찮아요! 유명한 유튜버도 처음엔 구독자가 아주 적었어요.'],['꾸준히, 즐겁게 계속 해 볼래!',1,'좋아요! 꾸준함이 진짜 비결이에요.']]},
+ {who:'💕 팬',q:'"너무 귀여워요! 팬이에요!"',o:[['고마워요! 하트 꾹 💖',1,'팬에게 고마움을 표현하면 채널이 더 따뜻해져요.'],['(그냥 넘어가기)',0,'가끔은 답글로 고마운 마음을 전해 봐요.']]},
+ {who:'🌙 엄마',q:'"벌써 밤 10시야. 영상 하나만 더 찍을 거야?"',o:[['하나만 더! 밤새 찍을래',-1,'잠을 충분히 자야 내일 더 반짝이는 영상을 만들 수 있어요.'],['네! 이제 자고 내일 또 할게요',1,'멋진 약속! 쉬는 것도 유튜버의 일이에요.']]}
+];
+const TIPS=[
+ '진짜 유튜버는 찍기 전에 <b>무엇을 보여 줄지 먼저 계획</b>해요. 이걸 "기획"이라고 해요.',
+ '영상 하나를 만들려면 촬영보다 <b>편집 시간이 더 오래</b> 걸릴 때가 많아요.',
+ '썸네일은 영상의 얼굴! 하지만 <b>거짓 제목은 시청자를 속이는 거예요.</b>',
+ '유튜버도 <b>푹 자고 쉬어야</b> 좋은 아이디어가 떠올라요.',
+ '진짜 유튜브 채널은 <b>만 14세 이상</b>부터 만들 수 있어요. 어린이는 꼭 부모님과 함께해요!',
+ '구독자가 많아지는 비결은 <b>꾸준히, 다양하게, 진심으로</b>!',
+ '같은 영상만 계속 올리면 시청자가 지루해해요. <b>새로운 주제</b>에 도전해 봐요.',
+ '얼굴, 학교, 집 주소가 나오지 않게 <b>개인정보를 지키는 것</b>도 중요해요.'
+];
+const RANKS=[[0,'🌱 새싹 유튜버'],[100,'🐣 꼬마 유튜버'],[1000,'🌷 인기 유튜버'],[10000,'💫 반짝 유튜버'],[100000,'🥈 실버 유튜버'],[1000000,'👑 골드 유튜버']];
+const MILES=[
+ {n:100,em:'🎉',t:'구독자 100명!',d:'첫 번째 꿈을 이뤘어요! 이제 진짜 유튜버의 첫걸음이에요.'},
+ {n:1000,em:'🌷',t:'구독자 1,000명!',d:'우리 학교 전교생보다 많은 사람이 내 영상을 기다려요!'},
+ {n:10000,em:'💫',t:'구독자 1만 명!',d:'작은 체육관을 가득 채울 만큼의 팬이 생겼어요!'},
+ {n:100000,em:'🥈',t:'실버 버튼 받았어요!',d:'구독자 10만 명! 반짝이는 실버 버튼이 도착했어요.',speech:true},
+ {n:1000000,em:'🥇',t:'골드 버튼 받았어요!',d:'구독자 100만 명! 진정한 유튜버가 되었어요!',speech:true,end:true}
+];
+const rankOf=n=>RANKS.filter(r=>n>=r[0]).pop()[1];
+const nextMile=()=>MILES.find(m=>S.subs<m.n);
+
+/* ---------- avatar ---------- */
+function avatar(o={},cls='',w=200){
+ const g=o.gender||S.gender,hair=o.hair||S.hair,out=o.outfit||S.outfit,skin='#ffe3cf';
+ const back=g==='girl'?`<ellipse cx="100" cy="128" rx="70" ry="80" fill="${hair}"/><circle cx="32" cy="150" r="25" fill="${hair}"/><circle cx="168" cy="150" r="25" fill="${hair}"/><circle cx="40" cy="128" r="7" fill="#ff5fa2"/><circle cx="160" cy="128" r="7" fill="#ff5fa2"/>`:'';
+ const front=g==='girl'
+  ?`<path d="M42 110 Q44 44 100 42 Q156 44 158 110 Q142 80 114 76 Q100 94 86 76 Q58 82 42 110Z" fill="${hair}"/>`
+  :`<path d="M42 112 Q36 44 100 40 Q164 44 158 112 Q152 84 136 76 Q118 88 100 72 Q80 88 62 76 Q48 88 42 112Z" fill="${hair}"/><path d="M96 42 Q102 18 120 24 Q106 30 106 44Z" fill="${hair}"/>`;
+ const acc=g==='girl'
+  ?`<g transform="translate(146 54) rotate(15)"><path d="M0 0 L-24 -15 L-22 15Z" fill="#ff5fa2"/><path d="M0 0 L24 -15 L22 15Z" fill="#ff5fa2"/><circle r="7" fill="#ff9ccb"/></g>`
+  :`<g transform="translate(150 64) rotate(12)"><path d="M0 -13 L4 -4 L13 -4 L6 2 L8 12 L0 6 L-8 12 L-6 2 L-13 -4 L-4 -4Z" fill="#ffd54f" stroke="#fff" stroke-width="2"/></g>`;
+ return `<svg class="ava ${cls}" width="${w}" viewBox="0 0 200 240" aria-label="내 캐릭터">
+  ${back}
+  <path d="M38 240 Q40 176 100 174 Q160 176 162 240Z" fill="${out}"/>
+  <path d="M100 196 l5 10 11 1 -8 7 3 11 -11 -6 -11 6 3 -11 -8 -7 11 -1z" fill="#fff" opacity=".9"/>
+  <rect x="88" y="148" width="24" height="32" rx="10" fill="${skin}"/>
+  <ellipse cx="44" cy="114" rx="9" ry="12" fill="${skin}"/><ellipse cx="156" cy="114" rx="9" ry="12" fill="${skin}"/>
+  <circle cx="100" cy="108" r="58" fill="${skin}"/>
+  ${front}${acc}
+  <g class="eyes"><ellipse cx="76" cy="114" rx="8.5" ry="10.5" fill="#3b2a2a"/><ellipse cx="124" cy="114" rx="8.5" ry="10.5" fill="#3b2a2a"/><circle cx="79.5" cy="109" r="3.4" fill="#fff"/><circle cx="127.5" cy="109" r="3.4" fill="#fff"/><circle cx="73" cy="118" r="1.6" fill="#fff"/><circle cx="121" cy="118" r="1.6" fill="#fff"/></g>
+  <ellipse cx="62" cy="134" rx="11" ry="6.5" fill="#ff9cb8" opacity=".65"/><ellipse cx="138" cy="134" rx="11" ry="6.5" fill="#ff9cb8" opacity=".65"/>
+  <g transform="translate(100 140)"><ellipse class="m-out" rx="9" ry="3.5" fill="#d6336c"/><ellipse class="m-tg" cx="0" cy="1" rx="5" ry="1.2" fill="#ff8fab"/></g>
+ </svg>`;
+}
+function setMouth(svg,l){
+ if(!svg)return;const o=svg.querySelector('.m-out'),t=svg.querySelector('.m-tg');
+ o.setAttribute('ry',(3.5+l*13).toFixed(1));o.setAttribute('rx',(9+l*4).toFixed(1));
+ t.setAttribute('cy',(1+l*7).toFixed(1));t.setAttribute('ry',(1.2+l*4).toFixed(1));t.setAttribute('rx',(5+l*2).toFixed(1));
+}
+
+/* ---------- voice: record & play with lip-sync ---------- */
+const VOICES={normal:{n:'🙂 내 목소리',r:1},high:{n:'🐿️ 다람쥐',r:1.4},low:{n:'🐻 곰돌이',r:.78}};
+function rmsOf(an,buf){an.getByteTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++){const x=(buf[i]-128)/128;s+=x*x}return Math.sqrt(s/buf.length)}
+let stopPlaying=null;
+function playRec(rec,svg,voice='normal',capEl){
+ if(stopPlaying)stopPlaying();
+ return new Promise(res=>{
+  const v=VOICES[voice];let done=false;
+  if(rec.tts){
+   if(!('speechSynthesis' in window)){toast('이 기기는 읽어주기를 지원하지 않아요');return res()}
+   const u=new SpeechSynthesisUtterance(rec.text);u.lang='ko-KR';u.rate=v.r>1?1.15:(v.r<1?.85:1);u.pitch=v.r>1?1.9:(v.r<1?.4:1.2);
+   svg.classList.add('talk');let lv=0;
+   const t=setInterval(()=>{lv=lv*.4+(Math.random()>.25?rand(.3,1):0)*.6;setMouth(svg,lv)},90);
+   const end=()=>{if(done)return;done=true;clearInterval(t);setMouth(svg,0);svg.classList.remove('talk');stopPlaying=null;res()};
+   stopPlaying=()=>{speechSynthesis.cancel();end()};
+   u.onend=u.onerror=end;speechSynthesis.cancel();speechSynthesis.speak(u);
+   setTimeout(end,15000);return;
+  }
+  const a=ac();const el=new Audio(rec.url);
+  el.preservesPitch=false;el.mozPreservesPitch=false;el.webkitPreservesPitch=false;
+  el.defaultPlaybackRate=v.r;el.playbackRate=v.r;
+  const src=a.createMediaElementSource(el);const an=a.createAnalyser();an.fftSize=1024;src.connect(an);an.connect(a.destination);
+  const buf=new Uint8Array(an.fftSize);let raf,lv=0;svg.classList.add('talk');
+  const loop=()=>{const r=rmsOf(an,buf);const tgt=clamp((r-.012)*10,0,1);lv=lv*.45+tgt*.55;setMouth(svg,lv);raf=requestAnimationFrame(loop)};loop();
+  const end=()=>{if(done)return;done=true;cancelAnimationFrame(raf);setMouth(svg,0);svg.classList.remove('talk');try{el.pause();src.disconnect()}catch(e){}stopPlaying=null;res()};
+  stopPlaying=end;
+  el.onended=end;el.onerror=end;
+  el.play().then(()=>{el.playbackRate=v.r}).catch(end);
+ });
+}
+/* recorder widget: mounts into box, drives mouth on svg */
+function mountRecorder(box,svg,{script,maxSec=10,onReady}){
+ let rec=null,voice='normal';
+ const ring=`<svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="52" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327" class="ring"/></svg>`;
+ function idle(){
+  box.innerHTML=`<div class="rec-wrap"><button class="rec-btn" id="rb">🎙️${ring}</button><div id="rl">버튼을 누르고 말해 보세요! (최대 ${maxSec}초)</div><button class="link" id="tts">마이크가 없어요 → 읽어주기로 할래요</button></div>`;
+  box.querySelector('#rb').onclick=start;
+  box.querySelector('#tts').onclick=()=>{rec={tts:true,text:script,voiced:0};ready()};
+ }
+ async function start(){
+  const btn=box.querySelector('#rb'),lbl=box.querySelector('#rl');
+  if(!navigator.mediaDevices||!window.MediaRecorder){toast('이 브라우저는 녹음을 지원하지 않아요. 읽어주기로 해 볼까요?');return}
+  let stream;
+  try{ac();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(e){toast('마이크를 쓸 수 없어요 😢 마이크 허용을 눌러 주거나, 읽어주기로 해 봐요',3500);return}
+  const a=ac(),src=a.createMediaStreamSource(stream),an=a.createAnalyser();an.fftSize=1024;src.connect(an);
+  const buf=new Uint8Array(an.fftSize);
+  const mr=new MediaRecorder(stream);const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  let voiced=0,last=performance.now(),t0=last,raf,lv=0;
+  const ringEl=btn.querySelector('.ring');
+  btn.classList.add('on');btn.firstChild.textContent='⏹';lbl.textContent='녹음 중... 다 말하면 ⏹ 를 눌러요';
+  box.querySelector('#tts').style.visibility='hidden';
+  const stage=document.querySelector('.recdot');if(stage){stage.classList.add('live');stage.textContent='● REC'}
+  svg.classList.add('talk');
+  const loop=()=>{const now=performance.now(),dt=(now-last)/1000;last=now;const r=rmsOf(an,buf);if(r>.03)voiced+=dt;
+   lv=lv*.45+clamp((r-.012)*10,0,1)*.55;setMouth(svg,lv);
+   const p=(now-t0)/1000/maxSec;ringEl.setAttribute('stroke-dashoffset',(327*(1-clamp(p,0,1))).toFixed(0));
+   if(p>=1){stop();return}raf=requestAnimationFrame(loop)};
+  const stop=()=>{if(mr.state!=='recording')return;cancelAnimationFrame(raf);mr.stop()};
+  btn.onclick=stop;
+  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());try{src.disconnect()}catch(e){}
+   svg.classList.remove('talk');setMouth(svg,0);if(stage){stage.classList.remove('live');stage.textContent='● 촬영 준비'}
+   const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});
+   if(blob.size<200){toast('소리가 녹음되지 않았어요. 다시 해 볼까요?');idle();return}
+   rec={url:URL.createObjectURL(blob),voiced,dur:(performance.now()-t0)/1000};ready();
+   if(voiced<1)toast('목소리가 작았어요! 조금 더 크게 말해 봐도 좋아요 📢');
+  };
+  mr.start();loop();
+ }
+ function ready(){
+  box.innerHTML=`<div class="col"><div class="chips" id="vc">${Object.entries(VOICES).map(([k,v])=>`<button data-v="${k}" class="${k===voice?'on':''}">${v.n}</button>`).join('')}</div>
+   <button class="btn lav" id="pl">▶ 내가 말하는 모습 보기</button>
+   <div class="row"><button class="btn ghost" id="re">🔁 다시</button><button class="btn mint" id="ok">✅ 이걸로 할래!</button></div></div>`;
+  box.querySelectorAll('#vc button').forEach(b=>b.onclick=()=>{voice=b.dataset.v;box.querySelectorAll('#vc button').forEach(x=>x.classList.toggle('on',x===b));playRec(rec,svg,voice)});
+  box.querySelector('#pl').onclick=()=>playRec(rec,svg,voice);
+  box.querySelector('#re').onclick=()=>{if(stopPlaying)stopPlaying();if(rec&&rec.url)URL.revokeObjectURL(rec.url);rec=null;idle()};
+  box.querySelector('#ok').onclick=()=>{if(stopPlaying)stopPlaying();rec.voice=voice;onReady(rec)};
+  playRec(rec,svg,voice);
+ }
+ idle();
+}
+
+/* ---------- render ---------- */
+const scr=$('#screen');
+function render(html){if(stopPlaying)stopPlaying();scr.innerHTML=html;scr.style.animation='none';void scr.offsetWidth;scr.style.animation='';window.scrollTo(0,0);hud()}
+function hud(){const h=$('#hud');if(!S.channel){h.style.display='none';return}h.style.display='flex';$('#hudCh').textContent='📺 '+S.channel;$('#hudSubs').textContent=fmt(S.subs);$('#hudEn').textContent='⚡'.repeat(S.energy)+'·'.repeat(MAXEN-S.energy)}
+function modal(html){$('#modalCard').innerHTML=html;$('#modal').style.display='flex'}
+function closeModal(){if(stopPlaying)stopPlaying();$('#modal').style.display='none'}
+const STEP_N=['기획','촬영','편집','썸네일','업로드'],STEP_E=['💡','🎥','✂️','🖼️','🚀'];
+const steps=i=>`<div class="steps">${STEP_N.map((n,k)=>`<div class="${k===i?'on':k<i?'done':''}"><b>${k<i?'✅':STEP_E[k]}</b>${n}</div>`).join('')}</div>`;
+
+/* ---------- screens ---------- */
+function screenTitle(){
+ const saved=load();
+ render(`<div class="card" style="margin-top:10px">
+  <div style="font-size:40px">🎀📹✨</div>
+  <h1>반짝반짝<br>꿈의 유튜버</h1>
+  <p>나만의 캐릭터로 영상을 만들고<br><b>구독자 100만 명</b>에 도전해요!</p>
+  <div class="row" style="margin:6px 0">${avatar({gender:'girl',hair:'#ff9ec4',outfit:'#c7a8ff'},'idle',140)}${avatar({gender:'boy',hair:'#7a4a32',outfit:'#8fc9ff'},'idle',140)}</div>
+  <div class="col">
+   ${saved?`<button class="btn mint" id="cont">▶ 이어 하기 (${esc(saved.channel)} · ${fmt(saved.subs)}명)</button>`:''}
+   <button class="btn" id="new">${saved?'처음부터 새로 하기':'시작하기 💖'}</button>
+  </div>
+  <p class="small">🎙️ 중간중간 내 목소리를 녹음하면 캐릭터가 따라 말해요!</p>
+ </div>`);
+ if(saved)$('#cont').onclick=()=>{S=Object.assign(fresh(),saved);S.done?screenEnding():screenHub()};
+ $('#new').onclick=()=>{if(saved&&!confirm('처음부터 새로 할까요? 지금 채널은 사라져요.'))return;S=fresh();screenCreate()};
+}
+function screenCreate(){
+ render(`<div class="card">
+  <h2>나는 어떤 유튜버일까? 🪞</h2>
+  <div id="pv">${avatar({},'idle',170)}</div>
+  <div class="toggle"><button data-g="girl">👧 여자</button><button data-g="boy">👦 남자</button></div>
+  <div class="lbl">💇 머리 색</div><div class="sw" id="hs">${HAIR.map(c=>`<button style="background:${c}" data-c="${c}"></button>`).join('')}</div>
+  <div class="lbl">👚 옷 색</div><div class="sw" id="os">${OUTFIT.map(c=>`<button style="background:${c}" data-c="${c}"></button>`).join('')}</div>
+  <div class="lbl">📛 내 이름</div><input type="text" id="nm" maxlength="8" placeholder="예) 하린">
+  <div class="lbl">📺 채널 이름</div><input type="text" id="cn" maxlength="14" placeholder="예) 하린의 반짝 채널">
+  <div style="height:12px"></div><button class="btn" id="go">채널 만들기 ✨</button>
+ </div>`);
+ const upd=()=>{$('#pv').innerHTML=avatar({},'idle',170);
+  document.querySelectorAll('.toggle button').forEach(b=>b.classList.toggle('on',b.dataset.g===S.gender));
+  document.querySelectorAll('#hs button').forEach(b=>b.classList.toggle('on',b.dataset.c===S.hair));
+  document.querySelectorAll('#os button').forEach(b=>b.classList.toggle('on',b.dataset.c===S.outfit))};
+ document.querySelectorAll('.toggle button').forEach(b=>b.onclick=()=>{S.gender=b.dataset.g;upd()});
+ document.querySelectorAll('#hs button').forEach(b=>b.onclick=()=>{S.hair=b.dataset.c;upd()});
+ document.querySelectorAll('#os button').forEach(b=>b.onclick=()=>{S.outfit=b.dataset.c;upd()});
+ $('#nm').oninput=()=>{$('#cn').placeholder=($('#nm').value.trim()||'하린')+'의 반짝 채널'};
+ $('#go').onclick=()=>{const n=$('#nm').value.trim();if(!n){toast('이름을 알려 주세요 😊');$('#nm').focus();return}
+  S.name=n;S.channel=$('#cn').value.trim()||n+'의 반짝 채널';save();SFX.ding();boom();screenIntro()};
+ upd();
+}
+function screenIntro(){
+ render(`<div class="card"><h2>📺 「${esc(S.channel)}」 탄생!</h2>${avatar({},'idle',150)}
+  <p>유튜버는 이렇게 영상을 만들어요</p>
+  <div class="steps" style="margin:8px 0">${STEP_N.map((n,k)=>`<div class="on"><b>${STEP_E[k]}</b>${n}</div>`).join('')}</div>
+  <p class="small">⚡ 영상을 만들면 힘이 줄어요. 힘이 없으면 푹 쉬어요!<br>🥈 10만 명이면 실버 버튼, 🥇 100만 명이면 골드 버튼!</p>
+  <button class="btn" id="go">첫 영상 만들러 가기 🎬</button></div>`);
+ $('#go').onclick=screenHub;
+}
+function screenHub(){
+ const nm=nextMile(),prev=[...MILES].reverse().find(m=>S.subs>=m.n);
+ const lo=prev?prev.n:0,pct=nm?clamp((S.subs-lo)/(nm.n-lo)*100,2,100):100;
+ render(`<div class="room"><div class="shelf">🧸📚🌷</div><div class="win"></div><div class="floor"></div>
+   <div style="height:26px"></div>${avatar({},'idle',190)}</div>
+  <div class="card">
+   <div class="rank">${rankOf(S.subs)}</div>
+   <div class="big">${fmt(S.subs)}<span style="font-size:20px"> 명</span></div>
+   ${nm?`<p class="small">다음 목표 ${nm.em} ${fmt(nm.n)}명</p><div class="bar"><i style="width:${pct}%"></i></div>`:''}
+   <p class="small" style="margin-top:8px">📅 ${S.day}일째 · 🎬 영상 ${S.videos.length}개 · ⚡ 힘 ${S.energy}/${MAXEN}</p>
+  </div>
+  <div class="col">
+   <button class="btn" id="mk" ${S.energy<=0?'disabled':''}>🎬 새 영상 만들기 ${S.energy<=0?'(힘이 없어요)':''}</button>
+   <div class="row"><button class="btn mint" id="rs">😴 쉬기</button><button class="btn lav" id="ch">📺 내 채널</button></div>
+  </div>`);
+ $('#mk').onclick=()=>{if(S.energy>0)screenPlan()};
+ $('#rs').onclick=doRest;$('#ch').onclick=screenChannel;
+}
+function doRest(){
+ S.energy=MAXEN;S.day++;save();
+ const tip=TIPS[(S.day-2)%TIPS.length];
+ render(`<div class="card"><div style="font-size:64px">🌙💤</div><h2>쿨쿨... 푹 잤어요!</h2>${avatar({},'idle',150)}
+  <p>⚡ 힘이 가득 찼어요! 오늘은 ${S.day}일째</p>
+  <div class="bubble" style="text-align:left">💡 <b>유튜버 꿀팁</b><br>${tip}</div><div style="height:10px"></div>
+  <button class="btn" id="go">좋아, 시작! ☀️</button></div>`);
+ SFX.ding();$('#go').onclick=screenHub;
+}
+
+/* --- 1. plan --- */
+let V=null; // current video
+function screenPlan(){
+ const opts=shuffle(TOPICS).slice(0,3);const hot=pick(opts).id;
+ render(`${steps(0)}<div class="card"><h2>💡 어떤 영상을 만들까?</h2><p class="small">🔥 표시는 요즘 인기 있는 주제예요!</p></div>
+  <div class="col">${opts.map(t=>`<button class="topic" data-id="${t.id}">${t.id===hot?'<span class="hot">🔥 인기 급상승</span>':''}<span class="em">${t.em}</span><span>${t.name}${S.lastTopic===t.id?'<small>😪 지난번이랑 같은 주제예요</small>':''}</span></button>`).join('')}</div>
+  <button class="link" id="bk">← 방으로 돌아가기</button>`);
+ document.querySelectorAll('.topic').forEach(b=>b.onclick=()=>{const t=TOPICS.find(x=>x.id===b.dataset.id);V={topic:t,hot:t.id===hot,same:S.lastTopic===t.id};screenFilm()});
+ $('#bk').onclick=screenHub;
+}
+/* --- 2. film (voice record) --- */
+function studio(t,cap=''){
+ const pos=[['8%','30%'],['80%','26%'],['82%','70%']];
+ return `<div class="stage" style="background:${t.bg}"><span class="recdot">● 촬영 준비</span>
+  <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+  ${t.props.map((p,i)=>`<span class="prop" style="left:${pos[i][0]};top:${pos[i][1]};animation-delay:${i*.6}s">${p}</span>`).join('')}
+  ${avatar({},'idle',190)}${cap?`<div class="caption">${cap}</div>`:''}</div>`;
+}
+function screenFilm(){
+ const t=V.topic;const script=`안녕하세요! ${S.channel}의 ${S.name}이에요! ${t.line} 구독이랑 좋아요 꾹 눌러 주세요!`;
+ render(`${steps(1)}${studio(t,`${t.em} ${t.name}`)}
+  <div class="bubble">📜 <b>이렇게 말해 보세요</b><br>"${esc(script)}"</div>
+  <div class="card" id="rbox"></div>`);
+ const svg=scr.querySelector('.stage .ava');svg.classList.remove('idle');
+ mountRecorder($('#rbox'),svg,{script,onReady:rec=>{V.rec=rec;screenEdit()}});
+}
+/* --- 3. edit mini game --- */
+function screenEdit(){
+ render(`${steps(2)}<div class="card"><h2>✂️ 편집하기</h2><p>반짝 효과 ✨💖⭐ 는 <b>톡!</b><br>지루한 장면 💤 은 누르지 마요!</p></div>
+  <div class="edit-area" id="ea"><div class="ea-info">⏰ <span id="et">10</span>초 · 💖 <span id="es">0</span>점</div><button class="btn yel" id="go" style="width:auto">편집 시작! ✂️</button></div>`);
+ $('#go').onclick=()=>{
+  $('#go').remove();let score=0,time=10;const ea=$('#ea');
+  const spawn=setInterval(()=>{const good=Math.random()>.28;const e=document.createElement('button');e.className='item';
+   e.textContent=good?pick(['✨','💖','⭐','🌈','🎀','🦄']):'💤';e.style.left=rand(4,78)+'%';e.style.top=rand(14,78)+'%';
+   e.onpointerdown=ev=>{ev.preventDefault();if(e.dataset.hit)return;e.dataset.hit=1;
+    if(good){score++;SFX.pop()}else{score=Math.max(0,score-1);SFX.bad();toast('앗, 지루한 장면이에요 💤',900)}
+    $('#es').textContent=score;e.classList.add('hit');setTimeout(()=>e.remove(),260)};
+   ea.appendChild(e);setTimeout(()=>{if(!e.dataset.hit)e.remove()},1250)},520);
+  const tm=setInterval(()=>{time--;$('#et').textContent=time;if(time<=0){clearInterval(spawn);clearInterval(tm);
+   ea.querySelectorAll('.item').forEach(x=>x.remove());V.edit=score;
+   const st=score>=10?3:score>=6?2:1;
+   ea.innerHTML=`<div style="color:#fff;text-align:center"><div style="font-size:46px">${'⭐'.repeat(st)}${'☆'.repeat(3-st)}</div><p>편집 완성! ${score}점</p><button class="btn yel" id="nx">썸네일 만들기 🖼️</button></div>`;
+   SFX.ding();$('#nx').onclick=screenThumb}},1000);
+ };
+}
+/* --- 4. thumbnail --- */
+function screenThumb(){
+ const t=V.topic;
+ const titles=[
+  {s:`${t.name} 해 봤어요!`,q:.6},
+  {s:`세상에서 제일 신나는 ${t.name}`,q:.8},
+  {s:`충격!! ${t.name} 대폭발 (사실 아님)`,q:1,lie:true}
+ ];
+ const COLS=['#ff8cc0','#9c82ff','#4fd1ab','#ffb84d','#5ab8ff'],STK=['✨','💖','🌈','⭐','🎀'];
+ let ti=0,ci=0,si=0;
+ render(`${steps(3)}<div class="card"><h2>🖼️ 썸네일 만들기</h2><p class="small">썸네일은 영상의 얼굴이에요!</p>
+  <div class="thumb" id="th"></div>
+  <div class="lbl">🎨 배경 색</div><div class="sw" id="tc">${COLS.map((c,i)=>`<button style="background:${c}" data-i="${i}"></button>`).join('')}</div>
+  <div class="lbl">🎀 스티커</div><div class="chips" id="tk">${STK.map((c,i)=>`<button data-i="${i}" style="font-size:22px">${c}</button>`).join('')}</div>
+  <div class="lbl">✏️ 제목 고르기</div><div class="col" id="tt">${titles.map((x,i)=>`<button class="opt" data-i="${i}">${esc(x.s)}</button>`).join('')}</div>
+  <div style="height:12px"></div><button class="btn" id="go">업로드 하기 🚀</button></div>`);
+ const upd=()=>{$('#th').style.background=`linear-gradient(135deg,${COLS[ci]},#fff 160%)`;
+  $('#th').innerHTML=`<div class="t-ava">${avatar({},'',200)}</div><div class="t-title">${esc(titles[ti].s)}</div><span class="t-em">${t.em}${STK[si]}</span>`;
+  document.querySelectorAll('#tc button').forEach((b,i)=>b.classList.toggle('on',i===ci));
+  document.querySelectorAll('#tk button').forEach((b,i)=>b.classList.toggle('on',i===si));
+  document.querySelectorAll('#tt button').forEach((b,i)=>b.classList.toggle('on',i===ti))};
+ document.querySelectorAll('#tc button').forEach(b=>b.onclick=()=>{ci=+b.dataset.i;upd()});
+ document.querySelectorAll('#tk button').forEach(b=>b.onclick=()=>{si=+b.dataset.i;upd()});
+ document.querySelectorAll('#tt button').forEach(b=>b.onclick=()=>{ti=+b.dataset.i;upd()});
+ $('#go').onclick=()=>{V.title=titles[ti].s;V.tq=titles[ti].q;V.lie=!!titles[ti].lie;V.sticker=STK[si];V.color=COLS[ci];screenUpload()};
+ upd();
+}
+/* --- 5. upload & comments --- */
+function screenUpload(){
+ render(`${steps(4)}<div class="card"><h2>🚀 업로드 중...</h2><div style="font-size:60px" id="up">☁️</div><div class="bar"><i id="ub" style="width:0"></i></div><p class="small" id="ul">영상을 세상에 보내는 중이에요</p></div>`);
+ let p=0;const iv=setInterval(()=>{p+=rand(8,18);$('#ub').style.width=Math.min(100,p)+'%';if(p>=100){clearInterval(iv);SFX.coin();setTimeout(showEvent,350)}},180);
+}
+function showEvent(){
+ const ev=EVENTS[S.evIdx%EVENTS.length];S.evIdx++;
+ render(`${steps(4)}<div class="card"><h2>💬 댓글이 달렸어요!</h2>
+  <div class="cmt"><span class="pf">${ev.who.split(' ')[0]}</span><div><small>${ev.who.split(' ').slice(1).join(' ')}</small><br>${ev.q}</div></div>
+  <p>어떻게 할까요?</p><div class="col">${shuffle(ev.o.map((o,i)=>[o,i])).map(([o,i])=>`<button class="opt" data-i="${i}">${o[0]}</button>`).join('')}</div></div>`);
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=ev.o[+b.dataset.i];V.ev=o[1];
+  o[1]>0?SFX.ding():o[1]<0?SFX.bad():SFX.pop();
+  modal(`<div style="font-size:54px">${o[1]>0?'💮':o[1]<0?'🙈':'🙂'}</div><h2>${o[1]>0?'잘했어요!':o[1]<0?'앗, 다시 생각해 봐요':'괜찮아요'}</h2><p>${o[2]}</p><button class="btn" id="mok">결과 보기 📊</button>`);
+  $('#mok').onclick=()=>{closeModal();showResult()}});
+}
+function showResult(){
+ const t=V.topic,rec=V.rec;
+ const recQ=rec.tts?.5:clamp(.3+rec.voiced/3*.7,.3,1);
+ const editQ=clamp((V.edit||0)/10,0,1);
+ let q=(recQ+editQ+V.tq)*(V.hot?1.5:1)*(V.same?.6:1)*rand(.85,1.15);
+ if(V.lie)q*=.35; // 거짓 제목: 처음엔 많이 보지만 실망해서 구독이 줄어요
+ let gain=Math.max(25+q*20,S.subs*.55*q);
+ if(V.ev>0)gain*=1.15;else if(V.ev<0)gain*=.85;
+ gain=Math.round(gain);
+ const views=Math.round(gain*rand(V.lie?9:4,V.lie?12:8)),likes=Math.round(views*rand(V.lie?.02:.08,V.lie?.04:.15));
+ const before=S.subs;S.subs+=gain;S.energy=Math.max(0,S.energy-1);S.lastTopic=t.id;
+ const vid={em:t.em,topic:t.name,title:V.title,views,likes,gain,day:S.day,color:V.color,sticker:V.sticker,voice:rec.voice||'normal'};
+ S.videos.push(vid);const idx=S.videos.length-1;REC[idx]=rec;save();
+ const pool=[`${t.name} 저도 해 볼래요! 😆`,'목소리 너무 귀여워요 💕','구독 누르고 가요~ 🔔','다음 영상도 기다릴게요!',`${S.name}님 최고! 👍`,'편집 짱이에요 ✨','우리 반 친구들한테 자랑했어요!'];
+ const cm=shuffle(pool).slice(0,2);
+ if(V.lie)cm.unshift('제목이랑 영상이 달라요... 😞 속았어요');
+ if(V.same)cm.unshift('또 같은 주제네요? 새로운 것도 보고 싶어요 🙄');
+ if(V.hot)cm.unshift('요즘 이거 완전 유행이죠! 🔥');
+ const pf=['🐰','🐱','🦊','🐼','🐥','🐻'];
+ render(`<div class="card"><h2>🎊 영상이 올라갔어요!</h2>
+  <div class="thumb" style="background:linear-gradient(135deg,${V.color},#fff 160%)"><div class="t-ava">${avatar({},'',200)}</div><div class="t-title">${esc(V.title)}</div><span class="t-em">${t.em}${V.sticker}</span></div>
+  <div style="height:10px"></div>
+  <div class="stats"><div>👀 조회수<b id="cv">0</b></div><div>👍 좋아요<b id="cl">0</b></div><div>🔔 새 구독자<b id="cg">+0</b></div></div>
+  ${rec?`<div style="height:10px"></div><button class="btn lav" id="pv">▶ 내 영상 다시 보기</button>`:''}
+ </div>
+ <div class="col" id="cms">${cm.map((c,i)=>`<div class="cmt" style="animation-delay:${.8+i*.5}s"><span class="pf">${pick(pf)}</span><div>${esc(c)}</div></div>`).join('')}</div>
+ ${V.lie?'<div class="bubble">💡 거짓 제목은 조회수는 높아도 구독자는 잘 안 늘어요. 솔직한 제목이 진짜 유튜버!</div>':''}
+ <button class="btn" id="go">계속하기 ➜</button>`);
+ const cnt=(el,to,pre='')=>{const t0=performance.now();const f=now=>{const p=clamp((now-t0)/1400,0,1),e=1-Math.pow(1-p,3);el.textContent=pre+fmt(to*e);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+ cnt($('#cv'),views);cnt($('#cl'),likes);cnt($('#cg'),gain,'+');SFX.coin();boom();
+ if(rec)$('#pv').onclick=()=>openPlayer(idx);
+ $('#go').onclick=()=>{const hit=MILES.filter(m=>before<m.n&&S.subs>=m.n&&!S.ms.includes(m.n));showMilestones(hit)};
+}
+function showMilestones(list){
+ if(!list.length){screenHub();return}
+ const m=list.shift();S.ms.push(m.n);save();SFX.fan();boom(true);setTimeout(()=>boom(true),600);
+ render(`<div class="card"><div class="award">${m.em}</div><h1 style="font-size:30px">${m.t}</h1><p>${m.d}</p>
+  ${m.speech?`<div class="bubble">🎙️ <b>수상 소감을 녹음해요!</b><br>"감사합니다! 구독자 여러분 덕분이에요! 사랑해요!"</div>`:''}
+  ${m.speech?'':`<button class="btn" id="go">야호! 🎉</button>`}</div>
+  ${m.speech?`<div class="stage" style="background:linear-gradient(#fff3c4,#ffd6ec)"><span class="recdot">● 촬영 준비</span><span class="prop" style="left:8%;top:30%">${m.em}</span><span class="prop" style="left:80%;top:30%">🏆</span>${avatar({},'',190)}</div><div class="card" id="rbox"></div>`:''}`);
+ const next=()=>{if(m.end){S.done=true;save();screenEnding()}else showMilestones(list)};
+ if(m.speech){const svg=scr.querySelector('.stage .ava');
+  mountRecorder($('#rbox'),svg,{script:'감사합니다! 구독자 여러분 덕분이에요! 사랑해요!',onReady:rec=>{REC['speech'+m.n]=rec;boom(true);next()}});
+ }else $('#go').onclick=next;
+}
+/* --- channel & player --- */
+function screenChannel(){
+ const vs=S.videos.map((v,i)=>[v,i]).reverse();
+ render(`<div class="card"><h2>📺 ${esc(S.channel)}</h2>${avatar({},'idle',120)}<div class="rank">${rankOf(S.subs)}</div>
+  <p>구독자 <b>${fmt(S.subs)}</b>명 · 영상 ${S.videos.length}개</p></div>
+  <div class="col">${vs.length?vs.map(([v,i])=>`<div class="vid"><span class="em">${v.em}</span><div class="tt">${esc(v.title)}<small>👀 ${fmt(v.views)} · 👍 ${fmt(v.likes)} · 🔔 +${fmt(v.gain)}</small></div>${REC[i]?`<button data-i="${i}">▶</button>`:''}</div>`).join(''):'<p>아직 영상이 없어요. 첫 영상을 만들어 봐요!</p>'}</div>
+  ${vs.length?'<p class="small">🎙️ 녹음한 목소리는 게임을 끄면 사라져요.</p>':''}
+  <button class="btn" id="bk">🏠 방으로</button>`);
+ document.querySelectorAll('.vid button').forEach(b=>b.onclick=()=>openPlayer(+b.dataset.i));
+ $('#bk').onclick=S.done?screenEnding:screenHub;
+}
+function openPlayer(i){
+ const v=S.videos[i],t=TOPICS.find(x=>x.name===v.topic)||TOPICS[0],rec=REC[i];
+ modal(`${studio(t,esc(v.title))}<div style="height:10px"></div><div class="chips" id="vc">${Object.entries(VOICES).map(([k,x])=>`<button data-v="${k}" class="${k===(v.voice||'normal')?'on':''}">${x.n}</button>`).join('')}</div><div style="height:8px"></div>
+  <div class="row"><button class="btn lav" id="pp">▶ 재생</button><button class="btn ghost" id="cx">닫기</button></div>`);
+ const svg=$('#modalCard .ava');svg.classList.remove('idle');let voice=v.voice||'normal';
+ const play=()=>{const d=$('#modalCard .recdot');d.textContent='▶ 재생 중';playRec(rec,svg,voice).then(()=>{if(d)d.textContent='● 촬영 준비'})};
+ document.querySelectorAll('#vc button').forEach(b=>b.onclick=()=>{voice=b.dataset.v;document.querySelectorAll('#vc button').forEach(x=>x.classList.toggle('on',x===b));play()});
+ $('#pp').onclick=play;$('#cx').onclick=closeModal;play();
+}
+/* --- ending --- */
+function screenEnding(){
+ const d=new Date();const sp=REC['speech1000000']||REC['speech100000'];
+ render(`<div class="card cert"><div style="font-size:44px">👑🥇👑</div><h1 style="font-size:28px">진정한 유튜버 인증서</h1>
+  ${avatar({},'idle',160)}
+  <p><b>${esc(S.name)}</b> 유튜버는<br>「${esc(S.channel)}」 채널에서<br>영상 <b>${S.videos.length}개</b>를 만들어<br>구독자 <b>${fmt(S.subs)}명</b>을 모았어요!</p>
+  <p class="small">기획 · 촬영 · 편집 · 썸네일 · 고운 댓글 · 개인정보 지키기까지<br>모두 해낸 멋진 유튜버임을 인증합니다.</p>
+  <p class="small">${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · 반짝반짝 꿈의 유튜버</p></div>
+  <div class="col">${sp?'<button class="btn lav" id="sp">🎙️ 내 수상 소감 듣기</button>':''}
+  <button class="btn mint" id="ch">📺 내 채널 보기</button><button class="btn ghost" id="again">🔄 처음부터 다시</button></div>`);
+ boom(true);
+ if(sp)$('#sp').onclick=()=>playRec(sp,scr.querySelector('.cert .ava'),sp.voice||'normal');
+ $('#ch').onclick=screenChannel;
+ $('#again').onclick=()=>{if(!confirm('새로운 유튜버로 다시 시작할까요?'))return;localStorage.removeItem(SAVE);S=fresh();screenCreate()};
+}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+screenTitle();
+</script>
+</body>
+</html>
