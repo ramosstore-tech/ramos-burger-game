@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>오디세이아: 귀향의 노래 (v2)</title>
+<meta name="description" content="호메로스 오디세이아를 바탕으로 한 고전풍 턴제 RPG">
+<style>
+html,body{margin:0;height:100%;background:#07060c;overflow:hidden;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#wrap canvas{display:block}
+#pad{display:none;position:fixed;inset:0;pointer-events:none}
+body.touch #pad{display:block}
+#pad button{pointer-events:auto;position:absolute;border:2px solid rgba(201,161,74,.75);background:rgba(24,18,40,.55);
+  color:#f0e2b8;font:bold 20px 'Malgun Gothic',sans-serif;border-radius:14px;padding:0;touch-action:none}
+#pad button:active,#pad button.on{background:rgba(201,161,74,.6)}
+#dp{position:absolute;left:14px;bottom:18px;width:168px;height:168px}
+#dp button{width:56px;height:56px}
+#bU{left:56px;top:0}#bD{left:56px;top:112px}#bL{left:0;top:56px}#bR{left:112px;top:56px}
+#bA{right:18px;bottom:70px;width:76px;height:76px;border-radius:50%!important}
+#bB{right:104px;bottom:22px;width:64px;height:64px;border-radius:50%!important}
+#bM{position:fixed;right:8px;top:8px;width:40px;height:40px;border:1px solid rgba(201,161,74,.6);background:rgba(24,18,40,.5);
+  color:#f0e2b8;border-radius:10px;font-size:18px}
+@media (orientation:portrait){
+  #wrap{align-items:flex-start}
+}
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<div id="pad">
+  <div id="dp">
+    <button id="bU" data-k="up">▲</button><button id="bD" data-k="down">▼</button>
+    <button id="bL" data-k="left">◀</button><button id="bR" data-k="right">▶</button>
+  </div>
+  <button id="bB" data-k="cancel">B</button>
+  <button id="bA" data-k="ok">A</button>
+</div>
+<button id="bM" title="소리">♪</button>
+<script src="lib/phaser.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/art.js"></script>
+<script src="js/art2.js"></script>
+<script src="js/anime.js"></script>
+<script src="js/data.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/field.js"></script>
+<script src="js/lpc.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/sea.js"></script>
+<script src="js/tactics.js"></script>
+<script src="js/story.js"></script>
+<script src="js/story2.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
