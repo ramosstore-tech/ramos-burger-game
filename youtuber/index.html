@@ -72,6 +72,9 @@ input[type=text]:focus{border-color:var(--pink)}
 .c1{left:10px;top:34px;border-right:0!important;border-bottom:0!important}.c2{right:10px;top:34px;border-left:0!important;border-bottom:0!important}
 .c3{left:10px;bottom:10px;border-right:0!important;border-top:0!important}.c4{right:10px;bottom:10px;border-left:0!important;border-top:0!important}
 .caption{position:relative;margin:4px auto 6px;background:rgba(255,255,255,.92);border-radius:14px;padding:6px 10px;font-size:15px;max-width:92%;min-height:30px}
+.cam{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;transform:scaleX(-1);background:#2d2440;margin-top:14px}
+.ava.pip{position:absolute;right:10px;bottom:12px;width:76px;height:auto;z-index:2;filter:drop-shadow(0 2px 0 #fff)}
+.more{background:#fff5fa;border-radius:12px;padding:5px 10px;margin-top:5px;font-size:16px}
 .bubble{background:#fff;border-radius:20px;padding:12px 14px;font-size:17px;line-height:1.5;position:relative;border:3px dashed var(--pink2)}
 /* recorder */
 .rec-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -144,6 +147,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ieyo(w){const c=w.charCodeAt(w.length-1);return (c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28===0)?'예요!':'이에요!'}
 function fmt(n){n=Math.round(n);if(n<10000)return n.toLocaleString('ko-KR');if(n<1e8){const v=n/1e4;return (v<100?v.toFixed(1):Math.round(v)).toString().replace(/\.0$/,'')+'만'}return (n/1e8).toFixed(1).replace(/\.0$/,'')+'억'}
 function toast(t,ms=2400){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms)}
 function boom(big){if(window.confetti){confetti({particleCount:big?160:70,spread:big?100:70,origin:{y:.6},colors:['#ff6fae','#b9a3ff','#7ee0c3','#ffe27a','#8fd3ff']})}}
@@ -187,6 +191,8 @@ const TOPICS=[
  {id:'dress',em:'👗',name:'인형 옷 갈아입히기',line:'오늘은 인형에게 예쁜 옷을 입혀 줄게요!',bg:'linear-gradient(#fde2ff,#f3c2ff)',props:['👗','👑','🧸']},
  {id:'song',em:'🎤',name:'동요 부르기',line:'오늘은 제가 좋아하는 노래를 불러 볼게요!',bg:'linear-gradient(#fff6c2,#ffe88a)',props:['🎤','🎶','⭐']}
 ];
+const ASK={slime:'여러분은 무슨 색 슬라임이 제일 좋아요?',muk:'여러분은 무슨 과일을 제일 좋아해요?',dance:'여러분도 같이 춤춰 볼래요?',pet:'여러분은 어떤 동물을 좋아해요?',draw:'여러분은 뭘 그리고 싶어요?',unbox:'상자 안에 뭐가 들어 있을까요?',cook:'여러분은 무슨 맛 케이크가 좋아요?',sci:'어떤 일이 일어날지 맞혀 볼래요?',dress:'어떤 옷이 제일 예쁜 것 같아요?',song:'여러분이 제일 좋아하는 노래는 뭐예요?'};
+TOPICS.forEach(t=>t.ask=ASK[t.id]);
 const EVENTS=[
  {who:'😠 악플러',q:'"이 영상 재미없어!"',o:[['나도 너 싫어! 흥!',-1,'화를 내면 더 큰 싸움이 돼요. 고운 말이 훨씬 멋져요!'],['의견 고마워요! 더 재밌게 만들어 볼게요 😊',1,'멋져요! 고운 말은 구독자를 늘려 줘요.'],['신고하고 신경 쓰지 않기 🚫',1,'잘했어요! 나쁜 댓글은 신고하고 마음에 담아 두지 않아요.']]},
  {who:'🤔 모르는 사람',q:'"너 어느 학교 다녀? 집은 어디야?"',o:[['○○초등학교고, 우리 집은...',-1,'앗! 학교, 집 주소, 전화번호는 절대 알려 주면 안 돼요.'],['비밀이에요! 개인정보는 소중하니까요 🔒',1,'정답! 개인정보는 나를 지키는 보물이에요.']]},
@@ -223,10 +229,10 @@ function avatar(o={},cls='',w=200){
  const back=g==='girl'?`<ellipse cx="100" cy="128" rx="70" ry="80" fill="${hair}"/><circle cx="32" cy="150" r="25" fill="${hair}"/><circle cx="168" cy="150" r="25" fill="${hair}"/><circle cx="40" cy="128" r="7" fill="#ff5fa2"/><circle cx="160" cy="128" r="7" fill="#ff5fa2"/>`:'';
  const front=g==='girl'
   ?`<path d="M42 110 Q44 44 100 42 Q156 44 158 110 Q142 80 114 76 Q100 94 86 76 Q58 82 42 110Z" fill="${hair}"/>`
-  :`<path d="M42 112 Q36 44 100 40 Q164 44 158 112 Q152 84 136 76 Q118 88 100 72 Q80 88 62 76 Q48 88 42 112Z" fill="${hair}"/><path d="M96 42 Q102 18 120 24 Q106 30 106 44Z" fill="${hair}"/>`;
+  :`<path d="M41 114 Q32 42 100 36 Q168 42 159 114 Q157 92 146 78 Q120 94 78 70 Q62 80 52 96 Q45 104 41 114Z" fill="${hair}"/><path d="M70 60 Q96 26 140 44 Q160 54 158 80 Q140 60 112 58 Q90 58 70 60Z" fill="#fff" opacity=".16"/><path d="M60 52 Q84 22 126 30 Q104 34 92 50Z" fill="${hair}"/>`;
  const acc=g==='girl'
   ?`<g transform="translate(146 54) rotate(15)"><path d="M0 0 L-24 -15 L-22 15Z" fill="#ff5fa2"/><path d="M0 0 L24 -15 L22 15Z" fill="#ff5fa2"/><circle r="7" fill="#ff9ccb"/></g>`
-  :`<g transform="translate(150 64) rotate(12)"><path d="M0 -13 L4 -4 L13 -4 L6 2 L8 12 L0 6 L-8 12 L-6 2 L-13 -4 L-4 -4Z" fill="#ffd54f" stroke="#fff" stroke-width="2"/></g>`;
+  :`<path d="M62 99 Q75 92 89 97" fill="none" stroke="#4a3228" stroke-width="4.5" stroke-linecap="round"/><path d="M111 97 Q125 92 138 99" fill="none" stroke="#4a3228" stroke-width="4.5" stroke-linecap="round"/><path d="M76 174 Q100 200 124 174 L117 170 Q100 188 83 170Z" fill="#fff" opacity=".85"/>`;
  return `<svg class="ava ${cls}" width="${w}" viewBox="0 0 200 240" aria-label="내 캐릭터">
   ${back}
   <path d="M38 240 Q40 176 100 174 Q160 176 162 240Z" fill="${out}"/>
@@ -250,6 +256,7 @@ function setMouth(svg,l){
 const VOICES={normal:{n:'🙂 내 목소리',r:1},high:{n:'🐿️ 다람쥐',r:1.4},low:{n:'🐻 곰돌이',r:.78}};
 function rmsOf(an,buf){an.getByteTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++){const x=(buf[i]-128)/128;s+=x*x}return Math.sqrt(s/buf.length)}
 let stopPlaying=null;
+function resetStage(svg){const st=svg&&svg.closest('.stage');if(st)st.querySelectorAll('video').forEach(v=>{try{v.pause()}catch(e){}v.remove()});if(svg)svg.classList.remove('pip')}
 function playRec(rec,svg,voice='normal',capEl){
  if(stopPlaying)stopPlaying();
  return new Promise(res=>{
@@ -264,7 +271,9 @@ function playRec(rec,svg,voice='normal',capEl){
    u.onend=u.onerror=end;speechSynthesis.cancel();speechSynthesis.speak(u);
    setTimeout(end,15000);return;
   }
-  const a=ac();const el=new Audio(rec.url);
+  const a=ac();let el;
+  if(rec.video){resetStage(svg);const st=svg.closest('.stage');el=document.createElement('video');el.className='cam';el.playsInline=true;el.setAttribute('playsinline','');el.src=rec.url;st.insertBefore(el,svg);svg.classList.add('pip')}
+  else el=new Audio(rec.url);
   el.preservesPitch=false;el.mozPreservesPitch=false;el.webkitPreservesPitch=false;
   el.defaultPlaybackRate=v.r;el.playbackRate=v.r;
   const src=a.createMediaElementSource(el);const an=a.createAnalyser();an.fftSize=1024;src.connect(an);an.connect(a.destination);
@@ -277,26 +286,34 @@ function playRec(rec,svg,voice='normal',capEl){
  });
 }
 /* recorder widget: mounts into box, drives mouth on svg */
-function mountRecorder(box,svg,{script,maxSec=10,onReady}){
+let recMode='voice';
+function mountRecorder(box,svg,{script,maxSec=45,onReady}){
  let rec=null,voice='normal';
  const ring=`<svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="52" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327" class="ring"/></svg>`;
+ const tip=()=>recMode==='video'?`🎯 <b>유튜브 미션!</b> 버튼을 누르면 카메라가 켜지고 촬영이 시작돼요 (최대 ${maxSec}초)<br><span class="small">🔒 영상은 이 기기에만 있고 인터넷에 올라가지 않아요</span>`:`버튼을 누르고 말해 보세요! 하고 싶은 말을 길게 해도 돼요 (최대 ${maxSec}초)`;
  function idle(){
-  box.innerHTML=`<div class="rec-wrap"><button class="rec-btn" id="rb">🎙️${ring}</button><div id="rl">버튼을 누르고 말해 보세요! (최대 ${maxSec}초)</div><button class="link" id="tts">마이크가 없어요 → 읽어주기로 할래요</button></div>`;
+  resetStage(svg);
+  box.innerHTML=`<div class="rec-wrap"><div class="chips" id="md"><button data-m="voice">🎙️ 목소리 녹음</button><button data-m="video">📹 영상 촬영 미션</button></div>
+   <button class="rec-btn" id="rb"><span></span>${ring}</button><div id="rl"></div><button class="link" id="tts">마이크가 없어요 → 읽어주기로 할래요</button></div>`;
+  const upd=()=>{box.querySelectorAll('#md button').forEach(b=>b.classList.toggle('on',b.dataset.m===recMode));box.querySelector('#rb span').textContent=recMode==='video'?'📹':'🎙️';box.querySelector('#rl').innerHTML=tip()};
+  box.querySelectorAll('#md button').forEach(b=>b.onclick=()=>{recMode=b.dataset.m;upd()});upd();
   box.querySelector('#rb').onclick=start;
   box.querySelector('#tts').onclick=()=>{rec={tts:true,text:script,voiced:0};ready()};
  }
  async function start(){
-  const btn=box.querySelector('#rb'),lbl=box.querySelector('#rl');
+  const btn=box.querySelector('#rb'),lbl=box.querySelector('#rl'),isVid=recMode==='video';
   if(!navigator.mediaDevices||!window.MediaRecorder){toast('이 브라우저는 녹음을 지원하지 않아요. 읽어주기로 해 볼까요?');return}
-  let stream;
-  try{ac();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
-  catch(e){toast('마이크를 쓸 수 없어요 😢 마이크 허용을 눌러 주거나, 읽어주기로 해 봐요',3500);return}
+  let stream;const au={echoCancellation:true,noiseSuppression:true};
+  try{ac();stream=await navigator.mediaDevices.getUserMedia(isVid?{audio:au,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}}:{audio:au})}
+  catch(e){toast(isVid?'카메라를 쓸 수 없어요 😢 카메라·마이크 허용을 눌러 주거나, 목소리 녹음으로 해 봐요':'마이크를 쓸 수 없어요 😢 마이크 허용을 눌러 주거나, 읽어주기로 해 봐요',3500);return}
+  if(isVid){const st=svg.closest('.stage'),pv=document.createElement('video');pv.className='cam';pv.muted=true;pv.autoplay=true;pv.playsInline=true;pv.setAttribute('playsinline','');pv.srcObject=stream;st.insertBefore(pv,svg);svg.classList.add('pip')}
+  box.querySelector('#md').style.visibility='hidden';
   const a=ac(),src=a.createMediaStreamSource(stream),an=a.createAnalyser();an.fftSize=1024;src.connect(an);
   const buf=new Uint8Array(an.fftSize);
   const mr=new MediaRecorder(stream);const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   let voiced=0,last=performance.now(),t0=last,raf,lv=0;
   const ringEl=btn.querySelector('.ring');
-  btn.classList.add('on');btn.firstChild.textContent='⏹';lbl.textContent='녹음 중... 다 말하면 ⏹ 를 눌러요';
+  btn.classList.add('on');btn.querySelector('span').textContent='⏹';lbl.textContent=(isVid?'촬영 중... ':'녹음 중... ')+'하고 싶은 말을 다 하면 ⏹ 를 눌러요';
   box.querySelector('#tts').style.visibility='hidden';
   const stage=document.querySelector('.recdot');if(stage){stage.classList.add('live');stage.textContent='● REC'}
   svg.classList.add('talk');
@@ -308,16 +325,17 @@ function mountRecorder(box,svg,{script,maxSec=10,onReady}){
   btn.onclick=stop;
   mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());try{src.disconnect()}catch(e){}
    svg.classList.remove('talk');setMouth(svg,0);if(stage){stage.classList.remove('live');stage.textContent='● 촬영 준비'}
-   const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});
-   if(blob.size<200){toast('소리가 녹음되지 않았어요. 다시 해 볼까요?');idle();return}
-   rec={url:URL.createObjectURL(blob),voiced,dur:(performance.now()-t0)/1000};ready();
+   resetStage(svg);
+   const blob=new Blob(chunks,{type:mr.mimeType||(isVid?'video/webm':'audio/webm')});
+   if(blob.size<200){toast('녹음되지 않았어요. 다시 해 볼까요?');idle();return}
+   rec={url:URL.createObjectURL(blob),video:isVid,voiced,dur:(performance.now()-t0)/1000};ready();
    if(voiced<1)toast('목소리가 작았어요! 조금 더 크게 말해 봐도 좋아요 📢');
   };
   mr.start();loop();
  }
  function ready(){
   box.innerHTML=`<div class="col"><div class="chips" id="vc">${Object.entries(VOICES).map(([k,v])=>`<button data-v="${k}" class="${k===voice?'on':''}">${v.n}</button>`).join('')}</div>
-   <button class="btn lav" id="pl">▶ 내가 말하는 모습 보기</button>
+   <button class="btn lav" id="pl">${rec.video?'▶ 내가 찍은 영상 보기':'▶ 내가 말하는 모습 보기'}</button>
    <div class="row"><button class="btn ghost" id="re">🔁 다시</button><button class="btn mint" id="ok">✅ 이걸로 할래!</button></div></div>`;
   box.querySelectorAll('#vc button').forEach(b=>b.onclick=()=>{voice=b.dataset.v;box.querySelectorAll('#vc button').forEach(x=>x.classList.toggle('on',x===b));playRec(rec,svg,voice)});
   box.querySelector('#pl').onclick=()=>playRec(rec,svg,voice);
@@ -432,12 +450,17 @@ function studio(t,cap=''){
   ${avatar({},'idle',190)}${cap?`<div class="caption">${cap}</div>`:''}</div>`;
 }
 function screenFilm(){
- const t=V.topic;const script=`안녕하세요! ${S.channel}의 ${S.name}이에요! ${t.line} 구독이랑 좋아요 꾹 눌러 주세요!`;
+ const t=V.topic;const script=`안녕하세요! ${S.channel}의 ${S.name}${ieyo(S.name)} ${t.line} 구독이랑 좋아요 꾹 눌러 주세요!`;
+ const more=[`오늘 준비한 건 바로바로~ ○○이에요!`,t.ask,`제일 재미있는 부분은 ○○예요!`,`다음 영상에서는 ○○을 해 볼게요. 그럼 안녕~ 👋`];
+ const ttsMore=` 오늘 영상은 정말 재미있을 거예요. ${t.ask} 댓글로 알려 주세요! 끝까지 봐 주면 깜짝 선물도 있어요. 다음 영상에서 또 만나요. 안녕!`;
  render(`${steps(1)}${studio(t,`${t.em} ${t.name}`)}
-  <div class="bubble">📜 <b>이렇게 말해 보세요</b><br>"${esc(script)}"</div>
+  <div class="bubble" style="text-align:left">📜 <b>이렇게 시작해요</b><br>"${esc(script)}"
+   <div style="margin-top:8px">➕ <b>이어서 더 길게 말해 봐요!</b> <span class="small">(마음대로 골라서)</span></div>
+   ${more.map(m=>`<div class="more">💬 ${esc(m)}</div>`).join('')}
+   <div class="small" style="margin-top:6px">⭐ 5초 넘게 이야기하면 수다왕 보너스!</div></div>
   <div class="card" id="rbox"></div>`);
  const svg=scr.querySelector('.stage .ava');svg.classList.remove('idle');
- mountRecorder($('#rbox'),svg,{script,onReady:rec=>{V.rec=rec;screenEdit()}});
+ mountRecorder($('#rbox'),svg,{script:script+ttsMore,onReady:rec=>{V.rec=rec;screenEdit()}});
 }
 /* --- 3. edit mini game --- */
 function screenEdit(){
@@ -502,7 +525,7 @@ function showEvent(){
 }
 function showResult(){
  const t=V.topic,rec=V.rec;
- const recQ=rec.tts?.5:clamp(.3+rec.voiced/3*.7,.3,1);
+ const recQ=rec.tts?.5:clamp(.3+rec.voiced/5*.7,.3,1.2)+(rec.video?.15:0); // 길게 말하면 수다왕 보너스, 영상 촬영 미션 보너스
  const editQ=clamp((V.edit||0)/10,0,1);
  let q=(recQ+editQ+V.tq)*(V.hot?1.5:1)*(V.same?.6:1)*rand(.85,1.15);
  if(V.lie)q*=.35; // 거짓 제목: 처음엔 많이 보지만 실망해서 구독이 줄어요
@@ -518,6 +541,8 @@ function showResult(){
  if(V.lie)cm.unshift('제목이랑 영상이 달라요... 😞 속았어요');
  if(V.same)cm.unshift('또 같은 주제네요? 새로운 것도 보고 싶어요 🙄');
  if(V.hot)cm.unshift('요즘 이거 완전 유행이죠! 🔥');
+ if(rec.video)cm.unshift('직접 촬영한 영상이라 더 생생해요! 📹 미션 성공!');
+ else if(!rec.tts&&rec.voiced>=5)cm.unshift('이야기를 길게 해 줘서 더 재밌어요! 수다왕 👑');
  const pf=['🐰','🐱','🦊','🐼','🐥','🐻'];
  render(`<div class="card"><h2>🎊 영상이 올라갔어요!</h2>
   <div class="thumb" style="background:linear-gradient(135deg,${V.color},#fff 160%)"><div class="t-ava">${avatar({},'',200)}</div><div class="t-title">${esc(V.title)}</div><span class="t-em">${t.em}${V.sticker}</span></div>
@@ -556,11 +581,12 @@ function screenChannel(){
  document.querySelectorAll('.vid button').forEach(b=>b.onclick=()=>openPlayer(+b.dataset.i));
  $('#bk').onclick=S.done?screenEnding:screenHub;
 }
-function openPlayer(i){
- const v=S.videos[i],t=TOPICS.find(x=>x.name===v.topic)||TOPICS[0],rec=REC[i];
- modal(`${studio(t,esc(v.title))}<div style="height:10px"></div><div class="chips" id="vc">${Object.entries(VOICES).map(([k,x])=>`<button data-v="${k}" class="${k===(v.voice||'normal')?'on':''}">${x.n}</button>`).join('')}</div><div style="height:8px"></div>
+const AWARD_T={bg:'linear-gradient(#fff3c4,#ffd6ec)',props:['🏆','🥇','✨']};
+function openPlayer(i){const v=S.videos[i];playerModal(REC[i],TOPICS.find(x=>x.name===v.topic)||TOPICS[0],v.title,v.voice)}
+function playerModal(rec,t,title,voice0){
+ modal(`${studio(t,esc(title))}<div style="height:10px"></div><div class="chips" id="vc">${Object.entries(VOICES).map(([k,x])=>`<button data-v="${k}" class="${k===(voice0||'normal')?'on':''}">${x.n}</button>`).join('')}</div><div style="height:8px"></div>
   <div class="row"><button class="btn lav" id="pp">▶ 재생</button><button class="btn ghost" id="cx">닫기</button></div>`);
- const svg=$('#modalCard .ava');svg.classList.remove('idle');let voice=v.voice||'normal';
+ const svg=$('#modalCard .ava');svg.classList.remove('idle');let voice=voice0||'normal';
  const play=()=>{const d=$('#modalCard .recdot');d.textContent='▶ 재생 중';playRec(rec,svg,voice).then(()=>{if(d)d.textContent='● 촬영 준비'})};
  document.querySelectorAll('#vc button').forEach(b=>b.onclick=()=>{voice=b.dataset.v;document.querySelectorAll('#vc button').forEach(x=>x.classList.toggle('on',x===b));play()});
  $('#pp').onclick=play;$('#cx').onclick=closeModal;play();
@@ -576,7 +602,7 @@ function screenEnding(){
   <div class="col">${sp?'<button class="btn lav" id="sp">🎙️ 내 수상 소감 듣기</button>':''}
   <button class="btn mint" id="ch">📺 내 채널 보기</button><button class="btn ghost" id="again">🔄 처음부터 다시</button></div>`);
  boom(true);
- if(sp)$('#sp').onclick=()=>playRec(sp,scr.querySelector('.cert .ava'),sp.voice||'normal');
+ if(sp)$('#sp').onclick=()=>playerModal(sp,AWARD_T,'🏆 수상 소감',sp.voice);
  $('#ch').onclick=screenChannel;
  $('#again').onclick=()=>{if(!confirm('새로운 유튜버로 다시 시작할까요?'))return;localStorage.removeItem(SAVE);S=fresh();screenCreate()};
 }
