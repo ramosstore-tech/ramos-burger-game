@@ -286,6 +286,14 @@ function playRec(rec,svg,voice='normal',capEl){
  });
 }
 /* recorder widget: mounts into box, drives mouth on svg */
+function inAppName(){const u=navigator.userAgent||'';if(/KAKAOTALK/i.test(u))return '카카오톡';if(/NAVER\(inapp|NAVER/i.test(u))return '네이버';if(/Instagram/i.test(u))return '인스타그램';if(/FBAN|FBAV/i.test(u))return '페이스북';if(/Line\//i.test(u))return '라인';if(/DaumApps/i.test(u))return '다음';return ''}
+function openExternal(){
+ const url=location.href,u=navigator.userAgent||'';
+ if(/KAKAOTALK/i.test(u)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url);return}
+ if(/Android/i.test(u)){location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';return}
+ const done=()=>modal(`<div style="font-size:50px">🧭</div><h2>사파리로 열어 주세요</h2><p>주소를 복사했어요!<br>화면의 <b>⋯</b> 또는 <b>공유</b> 버튼 → <b>Safari로 열기</b>를 누르거나,<br>사파리를 열고 주소창에 붙여 넣어 주세요.</p><button class="btn" onclick="closeModal()">알겠어요</button>`);
+ (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(done,done);
+}
 let recMode='voice';
 function mountRecorder(box,svg,{script,maxSec=45,onReady}){
  let rec=null,voice='normal';
@@ -294,18 +302,48 @@ function mountRecorder(box,svg,{script,maxSec=45,onReady}){
  function idle(){
   resetStage(svg);
   box.innerHTML=`<div class="rec-wrap"><div class="chips" id="md"><button data-m="voice">🎙️ 목소리 녹음</button><button data-m="video">📹 영상 촬영 미션</button></div>
-   <button class="rec-btn" id="rb"><span></span>${ring}</button><div id="rl"></div><button class="link" id="tts">마이크가 없어요 → 읽어주기로 할래요</button></div>`;
+   <button class="rec-btn" id="rb"><span></span>${ring}</button><div id="rl"></div>
+   <button class="link" id="cap">📷 허용 창이 안 뜨면 → 기기 카메라 앱으로 촬영</button><button class="link" id="tts">마이크가 없어요 → 읽어주기로 할래요</button></div>`;
+  box.querySelector('#cap').onclick=()=>capture('video');
   const upd=()=>{box.querySelectorAll('#md button').forEach(b=>b.classList.toggle('on',b.dataset.m===recMode));box.querySelector('#rb span').textContent=recMode==='video'?'📹':'🎙️';box.querySelector('#rl').innerHTML=tip()};
   box.querySelectorAll('#md button').forEach(b=>b.onclick=()=>{recMode=b.dataset.m;upd()});upd();
   box.querySelector('#rb').onclick=start;
   box.querySelector('#tts').onclick=()=>{rec={tts:true,text:script,voiced:0};ready()};
  }
+ // 기기 카메라/녹음 앱으로 찍어서 가져오기 (허용 창이 안 뜨는 앱 안 브라우저에서도 동작)
+ function capture(kind){
+  const inp=document.createElement('input');inp.type='file';inp.accept=kind==='video'?'video/*':'audio/*';inp.setAttribute('capture','user');inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;closeModal();
+   const isV=f.type.startsWith('video')||kind==='video';rec={url:URL.createObjectURL(f),video:isV,voiced:5,dur:0,file:true};ready()};
+  inp.click();
+ }
+ function help(name,isVid){
+  const app=inAppName();let why,how;
+  if(app){why=`지금 <b>${app} 앱 안</b>에서 열려 있어서 ${isVid?'카메라와 마이크':'마이크'} 허용 창이 뜨지 않아요.`;how=`<b>크롬이나 사파리</b>로 열면 허용 창이 나와요.`}
+  else if(name==='NotAllowedError'||name==='SecurityError'||name==='PermissionDeniedError'){why=`${isVid?'카메라·마이크':'마이크'} 사용이 <b>막혀(차단)</b> 있어요.`;how=`주소창 왼쪽의 🔒 (또는 ⓘ) 을 누르고 → <b>권한</b> → ${isVid?'카메라와 마이크':'마이크'}를 <b>허용</b>으로 바꾼 뒤 새로고침해 주세요.<br><span class="small">아이폰: 설정 → Safari(또는 Chrome) → ${isVid?'카메라·마이크':'마이크'} → 허용<br>컴퓨터: 윈도우 설정 → 개인 정보 → ${isVid?'카메라·마이크':'마이크'} → 앱 접근 허용</span>`}
+  else if(name==='NotFoundError'||name==='DevicesNotFoundError'||name==='OverconstrainedError'){why=`이 기기에서 ${isVid?'카메라나 마이크':'마이크'}를 찾지 못했어요.`;how=`${isVid?'카메라와 마이크':'마이크'}가 연결되어 있는지 확인해 주세요.`}
+  else if(name==='NotReadableError'||name==='TrackStartError'||name==='AbortError'){why=`다른 앱이 ${isVid?'카메라나 마이크':'마이크'}를 쓰고 있어요.`;how=`영상 통화나 카메라 앱을 끄고 다시 눌러 주세요.`}
+  else{why=`이 브라우저에서는 ${isVid?'촬영':'녹음'}을 쓸 수 없어요.`;how=`크롬이나 사파리 같은 브라우저로 열어 주세요.`}
+  modal(`<div style="font-size:50px">${isVid?'📹':'🎙️'}🔧</div><h2>${isVid?'카메라':'마이크'}가 켜지지 않았어요</h2><p>${why}</p><p>${how}</p>
+   <div class="col">${app?`<button class="btn" id="hx">🌐 크롬·사파리로 열기</button>`:`<button class="btn" id="hr">🔄 다시 시도</button>`}
+   <button class="btn lav" id="hc">📷 기기 ${isVid?'카메라':'녹음'} 앱으로 ${isVid?'촬영':'녹음'}하기</button>
+   <button class="btn ghost" id="ht">🔊 읽어주기로 하기</button><button class="link" id="hz">닫기</button></div><p class="small">(${esc(name)})</p>`);
+  if(app)$('#hx').onclick=openExternal;else $('#hr').onclick=()=>{closeModal();start()};
+  $('#hc').onclick=()=>capture(isVid?'video':'audio');
+  $('#ht').onclick=()=>{closeModal();rec={tts:true,text:script,voiced:0};ready()};
+  $('#hz').onclick=closeModal;
+ }
  async function start(){
   const btn=box.querySelector('#rb'),lbl=box.querySelector('#rl'),isVid=recMode==='video';
-  if(!navigator.mediaDevices||!window.MediaRecorder){toast('이 브라우저는 녹음을 지원하지 않아요. 읽어주기로 해 볼까요?');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){help('Unsupported',isVid);return}
   let stream;const au={echoCancellation:true,noiseSuppression:true};
-  try{ac();stream=await navigator.mediaDevices.getUserMedia(isVid?{audio:au,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}}:{audio:au})}
-  catch(e){toast(isVid?'카메라를 쓸 수 없어요 😢 카메라·마이크 허용을 눌러 주거나, 목소리 녹음으로 해 봐요':'마이크를 쓸 수 없어요 😢 마이크 허용을 눌러 주거나, 읽어주기로 해 봐요',3500);return}
+  try{ac()}catch(e){}
+  try{stream=await navigator.mediaDevices.getUserMedia(isVid?{audio:au,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}}:{audio:au})}
+  catch(e){
+   // 세부 조건 때문에 실패했을 수 있으니 가장 단순한 조건으로 한 번 더 시도
+   try{stream=await navigator.mediaDevices.getUserMedia(isVid?{audio:true,video:true}:{audio:true})}
+   catch(e2){help(e2&&e2.name||'Error',isVid);return}
+  }
   if(isVid){const st=svg.closest('.stage'),pv=document.createElement('video');pv.className='cam';pv.muted=true;pv.autoplay=true;pv.playsInline=true;pv.setAttribute('playsinline','');pv.srcObject=stream;st.insertBefore(pv,svg);svg.classList.add('pip')}
   box.querySelector('#md').style.visibility='hidden';
   const a=ac(),src=a.createMediaStreamSource(stream),an=a.createAnalyser();an.fftSize=1024;src.connect(an);
@@ -314,7 +352,7 @@ function mountRecorder(box,svg,{script,maxSec=45,onReady}){
   let voiced=0,last=performance.now(),t0=last,raf,lv=0;
   const ringEl=btn.querySelector('.ring');
   btn.classList.add('on');btn.querySelector('span').textContent='⏹';lbl.textContent=(isVid?'촬영 중... ':'녹음 중... ')+'하고 싶은 말을 다 하면 ⏹ 를 눌러요';
-  box.querySelector('#tts').style.visibility='hidden';
+  box.querySelector('#tts').style.visibility='hidden';box.querySelector('#cap').style.visibility='hidden';
   const stage=document.querySelector('.recdot');if(stage){stage.classList.add('live');stage.textContent='● REC'}
   svg.classList.add('talk');
   const loop=()=>{const now=performance.now(),dt=(now-last)/1000;last=now;const r=rmsOf(an,buf);if(r>.03)voiced+=dt;
@@ -368,7 +406,9 @@ function screenTitle(){
    <button class="btn" id="new">${saved?'처음부터 새로 하기':'시작하기 💖'}</button>
   </div>
   <p class="small">🎙️ 중간중간 내 목소리를 녹음하면 캐릭터가 따라 말해요!</p>
+  ${inAppName()?`<div class="bubble" style="margin-top:8px">⚠️ 지금 <b>${inAppName()} 앱 안</b>에서 열려 있어요.<br>녹음·촬영을 하려면 크롬이나 사파리로 열어 주세요.<div style="height:8px"></div><button class="btn yel" id="ext">🌐 크롬·사파리로 열기</button></div>`:''}
  </div>`);
+ if($('#ext'))$('#ext').onclick=openExternal;
  if(saved)$('#cont').onclick=()=>{S=Object.assign(fresh(),saved);S.done?screenEnding():screenHub()};
  $('#new').onclick=()=>{if(saved&&!confirm('처음부터 새로 할까요? 지금 채널은 사라져요.'))return;S=fresh();screenCreate()};
 }
