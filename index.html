@@ -137,7 +137,7 @@
   .near b{color:var(--ketchup)}
   .row{display:flex;gap:2.4cqw;flex-wrap:wrap;justify-content:center}
 
-  #wrap.at-title #mute{display:none}
+  /* 소리 버튼은 첫 화면에서도 보임 (첫 화면 배경음악을 바로 끌 수 있게) */
   #mute{position:absolute;right:calc(3cqw + env(safe-area-inset-right,0px));bottom:calc(1.6cqh + env(safe-area-inset-bottom,0px));z-index:5;
     border:2px solid var(--brown);background:#fff;border-radius:999px;width:40px;height:40px;font-size:17px;opacity:.9}
   #toast{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);background:var(--brown);color:#fff;padding:.5em 1em;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:6}
