@@ -223,6 +223,8 @@
 'use strict';
 // ================== 설정 ==================
 const TIME_LIMIT = 150;          // 초 (2분 30초)
+// 개발 확인용: 내 컴퓨터(localhost)에서만 ?t=초 &stage=번호 로 시작 시간·스테이지를 바꿀 수 있다. 실제 사이트에서는 무시됨
+const DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URLSearchParams(location.search) : null;
 const DAILY_TRIES = 3;
 const T = 32, ROWS = 13;         // 타일 크기, 레벨 높이(칸)
 const BROWN = '#723232', YELLOW = '#FDB600';
@@ -321,20 +323,101 @@ document.querySelectorAll('.reqN').forEach(e => e.textContent = REQ);
 
 // ================== 하루 3번 ==================
 function today(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
-function readTries(){ try{ const o = JSON.parse(localStorage.getItem('ramos_adv_tries')||'{}'); return o.day===today() ? (o.used|0) : 0; }catch(e){ return 0; } }
-function useTry(){ const u = readTries()+1; try{ localStorage.setItem('ramos_adv_tries', JSON.stringify({day:today(), used:u})); }catch(e){} return u; }
+// 도전 횟수는 서버 없이 이 기기에만 저장된다. 한 곳만 지워서 초기화되지 않도록
+// localStorage·쿠키·IndexedDB 세 곳에 함께 쓰고, 읽을 때는 가장 많이 쓴 값을 쓴다.
+// (브라우저의 '사이트 데이터 전체 삭제'까지 막으려면 서버 DB가 필요하다)
+const TRY_KEY = 'ramos_adv_tries';
+let idbTries = 0;
+function parseTries(v){ try{ const o = JSON.parse(v||'{}'); return o.day===today() ? (o.used|0) : 0; }catch(e){ return 0; } }
+function cookieTries(){ try{ const m = document.cookie.match(/(?:^|; )ramos_adv_tries=([^;]*)/); return m ? parseTries(decodeURIComponent(m[1])) : 0; }catch(e){ return 0; } }
+function idb(fn){ try{ const r = indexedDB.open('ramos_adv', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { try{ fn(r.result); }catch(e){} }; }catch(e){} }
+idb(db => { const q = db.transaction('kv').objectStore('kv').get(TRY_KEY); q.onsuccess = () => { idbTries = parseTries(q.result); if (mode==='title') refreshTitle(); }; });
+function readTries(){
+  let ls = 0; try{ ls = parseTries(localStorage.getItem(TRY_KEY)); }catch(e){}
+  return Math.max(ls, cookieTries(), idbTries);
+}
+function useTry(){
+  const u = readTries()+1, v = JSON.stringify({day:today(), used:u});
+  try{ localStorage.setItem(TRY_KEY, v); }catch(e){}
+  try{ document.cookie = `${TRY_KEY}=${encodeURIComponent(v)}; max-age=172800; path=/; SameSite=Lax`; }catch(e){}
+  idbTries = u; idb(db => db.transaction('kv','readwrite').objectStore('kv').put(v, TRY_KEY));
+  return u;
+}
 function triesLeft(){ return Math.max(0, DAILY_TRIES - readTries()); }
 function bestLeft(){ try{ return +localStorage.getItem('ramos_adv_best')||0; }catch(e){ return 0; } }
 
 // ================== 소리 ==================
 let actx=null, muted=false;
+try{ muted = localStorage.getItem('ramos_adv_muted')==='1'; }catch(e){}
 function audio(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if (actx.state==='suspended') actx.resume(); }catch(e){} return actx; }
-function tone(f, d=.1, type='square', v=.05, slide=0, delay=0){
+function tone(f, d=.1, type='square', v=.05, slide=0, delay=0, dest){
   if (muted) return; const a = audio(); if (!a) return;
   try{ const t=a.currentTime+delay, o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f,t);
     if (slide) o.frequency.exponentialRampToValueAtTime(f*slide, t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
-    o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02); }catch(e){}
+    o.connect(g).connect(dest || a.destination); o.start(t); o.stop(t+d+.02); }catch(e){}
 }
+
+// ---------- 배경음악: 외부 음원 없이 Web Audio로 직접 연주하는 잔잔한 곡 (저작권 걱정 없음) ----------
+const music = (() => {
+  const N = n => 440 * Math.pow(2, (n-69)/12);   // MIDI 번호 → 주파수
+  // calm: C–Am–F–G 오음음계 산책곡 / boss: Am–F–Dm–E 단조 긴장곡. 한 마디 = 8분음표 8개
+  const SONGS = {
+    calm: { bpm: 92, wave:'triangle', vol:.9,
+      chords: [[48,55,64],[45,52,60],[41,48,57],[43,50,59]],
+      mel: [[72,0,76,79,0,76,74,0],[72,0,69,72,0,76,0,0],[69,0,72,77,0,76,72,0],[74,0,71,74,79,0,76,74],
+            [76,0,79,0,81,79,76,0],[72,0,76,0,74,72,69,0],[65,69,72,0,77,0,76,0],[74,0,79,0,74,71,72,0]] },
+    boss: { bpm: 120, wave:'square', vol:.55,
+      chords: [[45,52,60],[41,48,57],[38,45,53],[40,47,56]],
+      mel: [[69,0,72,0,76,0,72,0],[69,0,72,0,77,0,76,0],[74,0,77,0,81,0,77,0],[76,0,80,0,83,0,80,76],
+            [81,0,79,0,76,0,72,0],[77,0,76,0,72,0,69,0],[74,0,77,0,74,0,70,0],[76,0,75,0,76,0,0,0]] },
+  };
+  let bus=null, timer=null, song=null, step=0, nextT=0, speed=1;
+  function ensureBus(){
+    const a = audio(); if (!a) return null;
+    if (!bus){ bus = a.createGain(); bus.gain.value = 0;
+      const lp = a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 2600;
+      bus.connect(lp).connect(a.destination); }
+    return a;
+  }
+  function note(a, f, t, d, type, v){
+    const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(bus); o.start(t); o.stop(t+d+.05);
+  }
+  function hat(a, t, v){
+    const len = Math.floor(a.sampleRate*.04), b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
+    for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1-i/len);
+    const s=a.createBufferSource(), f=a.createBiquadFilter(), g=a.createGain(); f.type='highpass'; f.frequency.value=7000; g.gain.value=v;
+    s.buffer=b; s.connect(f).connect(g).connect(bus); s.start(t);
+  }
+  function schedule(){
+    const a = actx; if (!a || !song) return;
+    const S = SONGS[song], spb = 60/(S.bpm*speed)/2;   // 8분음표 길이
+    while (nextT < a.currentTime + .15){
+      const bar = Math.floor(step/8) % S.mel.length, i = step % 8, ch = S.chords[bar % 4];
+      if (i===0) ch.forEach(n => note(a, N(n+12), nextT, spb*8, 'sine', .028*S.vol));          // 화음 패드
+      if (i===0 || i===4) note(a, N(ch[0]-12), nextT, spb*3.5, 'triangle', .09*S.vol);         // 베이스
+      if (song==='boss' && i%2===1) note(a, N(ch[0]), nextT, spb*.9, 'triangle', .05);          // 보스: 두근두근 8분 베이스
+      const m = S.mel[bar][i]; if (m) note(a, N(m), nextT, spb*1.8, S.wave, .045*S.vol);         // 멜로디
+      if (i%2===1) hat(a, nextT, song==='boss' ? .05 : .025);
+      nextT += spb; step++;
+    }
+  }
+  return {
+    play(name){
+      if (muted) { song = name; return; }
+      if (song===name && timer) return;
+      const a = ensureBus(); if (!a) return;
+      song = name; step = 0; nextT = a.currentTime + .08;
+      bus.gain.cancelScheduledValues(a.currentTime); bus.gain.setTargetAtTime(name==='boss' ? .9 : .75, a.currentTime, .4);
+      clearInterval(timer); timer = setInterval(schedule, 40); schedule();
+    },
+    stop(){ clearInterval(timer); timer=null; if (bus && actx) bus.gain.setTargetAtTime(0, actx.currentTime, .15); },
+    pause(){ this.stop(); },
+    resume(){ if (song){ const s=song; song=null; this.play(s); } },
+    set speed(v){ speed = v; }, get song(){ return song; },
+  };
+})();
 const sfx = {
   jump:()=>tone(420,.14,'square',.035,2.1),
   acorn:()=>{tone(988,.06,'square',.035);tone(1319,.12,'square',.035,0,.06);},
@@ -347,6 +430,11 @@ const sfx = {
   fail:()=>[392,330,262].forEach((f,i)=>tone(f,.25,'triangle',.06,0,i*.2)),
   tick:()=>tone(1200,.04,'square',.02),
   boss:()=>[196,185,175,165].forEach((f,i)=>tone(f,.28,'sawtooth',.05,0,i*.22)),
+  click:()=>{tone(660,.05,'triangle',.06);tone(990,.05,'triangle',.04,0,.035);},
+  soundOn:()=>[523,659,784].forEach((f,i)=>tone(f,.12,'triangle',.07,0,i*.07)),
+  soundOff:()=>[659,440].forEach((f,i)=>tone(f,.12,'triangle',.06,0,i*.08)),
+  heart:()=>{tone(150,.13,'sine',.22,.55);tone(130,.13,'sine',.16,.55,.17);},   // 쿵쿵 (10초 이하)
+  warn:()=>[880,880].forEach((f,i)=>tone(f,.09,'square',.045,0,i*.14)),     // 20초·10초 경고
 };
 function buzz(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
 
@@ -476,8 +564,8 @@ let mode = 'title';// title | play | banner | pause | result
 let camX = 0, titleCam = 0, last = 0, now = 0;
 
 function newGame(){
-  G = { stageIdx:0, time:TIME_LIMIT, hearts:3, shield:false, acorns:0, fx:[], parts:[], banner:null, over:false };
-  loadStage(0);
+  G = { stageIdx:0, time:(DEV && +DEV.get('t')) || TIME_LIMIT, hearts:3, shield:false, acorns:0, fx:[], parts:[], banner:null, over:false };
+  loadStage(DEV && DEV.get('stage') ? +DEV.get('stage') : 0);
 }
 function loadStage(i){
   G.stageIdx = i;
@@ -622,7 +710,7 @@ function updateBoss(dt, prevBottom){
       b.active = true; b.state='intro'; b.t=0; b.y = -120; b.vy = 0;
       st.lockX = b.x - 10*T;
       sfx.boss(); buzz([60,40,60]);
-      G.banner = { t:0, dur:1.6, big:'BOSS', small:'도토리 도둑 깜람쥐 등장!' }; mode='banner';
+      G.banner = { t:0, dur:1.6, big:'BOSS', small:'도토리 도둑 깜람쥐 등장!' }; mode='banner'; music.play('boss');
     }
     return;
   }
@@ -714,7 +802,7 @@ function bossDefeated(){
   const st=G.st, b=st.boss;
   b.dead = true; b.vy = -300; b.vx = 0; b.rot = 0;
   st.cones = [];
-  sfx.clear(); buzz([60,40,60,40,150]); G.shake = .6;
+  sfx.clear(); buzz([60,40,60,40,150]); G.shake = .6; music.play('calm');
   // 훔쳐 간 도토리 10개를 돌려줌
   const cx = b.x + b.w/2, gy = (ROWS-2)*T;
   for (let i=0;i<10;i++){
@@ -734,7 +822,14 @@ function update(dt){
     return;
   }
   G.time -= dt;
-  if (G.time <= 10 && Math.ceil(G.time) !== G.lastTick){ G.lastTick = Math.ceil(G.time); sfx.tick(); }
+  const sec = Math.ceil(G.time);
+  if (G.time <= 20 && sec !== G.lastTick){
+    G.lastTick = sec;
+    if (sec === 20 || sec === 10){ sfx.warn(); toast(sec === 20 ? '⏰ 20초 남았어요!' : '🔥 10초! 서둘러요!'); buzz(sec === 10 ? [60,40,60] : 40); }
+    else if (G.time <= 10) sfx.heart(); else sfx.tick();
+    if (G.time <= 5 && !REDUCED) G.shake = Math.max(G.shake||0, .12);   // 마지막 5초: 매초 살짝 흔들림
+  }
+  music.speed = G.time <= 20 ? 1.15 : 1;
   if (G.time <= 0){ G.time = 0; return gameOver('시간이 다 됐어요'); }
   readInput();
 
@@ -1016,7 +1111,7 @@ function drawBackground(theme, cam){
         const y = horizon - h;
         ctx.fillStyle=col; rr(x, y, w, h+2*T, 4); ctx.fill();
         ctx.fillStyle='rgba(255,226,150,.75)';
-        for (let wy=y+14; wy<y+h-30; wy+=24) for (let wx=x+10; wx<x+w-14; wx+=18) if (rnd(wx,wy) > .3) ctx.fillRect(wx,wy,8,11);
+        for (let wy=y+14; wy<y+h-30; wy+=24) for (let wx=x+10; wx<x+w-14; wx+=18) if (rnd(i*31 + lay*977 + (wx-x), wy-y) > .3) ctx.fillRect(wx,wy,8,11);
         if (lay){
           const name = shops[((i%shops.length)+shops.length)%shops.length];
           rr(x+6, horizon-44, w-12, 24, 5); ctx.fillStyle = name==='원주 만두' ? '#2E6FA8' : name==='중앙시장' ? '#2E5E4E' : '#7A5A2E'; ctx.fill(); line(2);
@@ -1038,6 +1133,9 @@ function drawBackground(theme, cam){
   }
 }
 
+// 타일을 소수점 위치·배율로 그리면 가장자리가 반투명해져 이음매에 배경이 비치며 깜빡인다.
+// 기기 픽셀 1개만큼 겹쳐 그려 이음매를 덮는다.
+function tile(img, x, y){ const ov = 1/(scale*dpr); ctx.drawImage(img, x, y, T+ov, T+ov); }
 function drawLevel(){
   const st=G.st, th=STAGE_DEFS[G.stageIdx].theme, tiles=TILES[th];
   const x0 = Math.max(0, Math.floor(camX/T)-1), x1 = Math.min(st.W-1, Math.ceil((camX+W)/T)+1);
@@ -1046,15 +1144,15 @@ function drawLevel(){
   const bottom = oy + ROWS*T;
   for (let tx=x0; tx<=x1; tx++){
     const ch = st.grid[ROWS-1][tx], sx = tx*T - camX;
-    if (ch==='#'){ for (let y=bottom; y<H; y+=T) ctx.drawImage(tiles.ground, sx, y, T, T); }
+    if (ch==='#'){ for (let y=bottom; y<H; y+=T) tile(tiles.ground, sx, y); }
     else if (ch==='~'){ ctx.fillStyle='#3D8DB5'; ctx.fillRect(sx,bottom,T,H-bottom); }
     else { ctx.fillStyle='#2A1C15'; ctx.fillRect(sx,bottom,T,H-bottom); }
   }
   for (let ty=0; ty<ROWS; ty++) for (let tx=x0; tx<=x1; tx++){
     const ch = st.grid[ty][tx]; if (ch==='.') continue;
     const sx = tx*T - camX, sy = oy + ty*T;
-    if (ch==='#') ctx.drawImage(SOLID(tileAt(tx,ty-1)) ? tiles.ground : tiles.groundTop, sx, sy, T, T);
-    else if (ch==='B') ctx.drawImage(tiles.block, sx, sy, T, T);
+    if (ch==='#') tile(SOLID(tileAt(tx,ty-1)) ? tiles.ground : tiles.groundTop, sx, sy);
+    else if (ch==='B') tile(tiles.block, sx, sy);
     else if (ch==='=') ctx.drawImage(tiles.plank, sx, sy, T, T);
     else if (ch==='^') ctx.drawImage(tiles.spike, sx, sy, T, T);
     else if (ch==='?'||ch==='H'||ch==='U'){ const b = st.boxes[tx+','+ty]; drawBox(sx, sy, ch==='U', b?b.bump:0); }
@@ -1155,22 +1253,40 @@ function drawPlayer(){
   drawSquirrel(cx, by - a.bob, h, a);
 }
 
+// 라람쥐 외곽선: 적(밤송이·까마귀·깜람쥐)처럼 굵고 일정한 갈색 테두리를 원본 둘레에 덧그린 사본을 한 번 만들어 쓴다.
+// 게임 화면 크기(48px)에서 약 1.8px 두께가 더해지도록 원본 픽셀 기준 두께를 계산한다.
+let sqO = null, SQ_PAD = 0;
+function buildSquirrelOutline(){
+  if (!sq.complete || !sq.naturalWidth || sqO) return;
+  const iw = sq.naturalWidth, ih = sq.naturalHeight, P = Math.max(2, Math.round(ih*1.8/48));
+  const sil = document.createElement('canvas'); sil.width = iw; sil.height = ih;
+  const sc = sil.getContext('2d'); sc.drawImage(sq, 0, 0); sc.globalCompositeOperation = 'source-in'; sc.fillStyle = BROWN; sc.fillRect(0, 0, iw, ih);
+  const out = document.createElement('canvas'); out.width = iw + 2*P; out.height = ih + 2*P;
+  const oc = out.getContext('2d');
+  for (const r of [P, P*.66, P*.33]) for (let i=0;i<24;i++){ const t = i/24*Math.PI*2; oc.drawImage(sil, P + Math.cos(t)*r, P + Math.sin(t)*r); }
+  oc.drawImage(sq, P, P);
+  sqO = out; SQ_PAD = P;
+}
+if (sq.complete) buildSquirrelOutline(); else sq.addEventListener('load', buildSquirrelOutline);
+
 // 공식 캐릭터 원본을 띠 모양으로 잘라 그려서 몸통 흔들림·발걸음을 만든다 (그림 자체는 그대로)
 function drawSquirrel(cx, by, h, a){
   if (!sq.complete || !sq.naturalWidth) return;
-  const iw = sq.naturalWidth, ih = sq.naturalHeight, w = h*iw/ih, k = h/ih;
-  const FOOT = 0.8, SPLIT = 0.62, N = 12, bodyH = ih*FOOT;
-  ctx.save(); ctx.translate(cx, by); ctx.rotate(a.rot); ctx.scale(a.sx, a.sy);
+  const img = sqO || sq, pad = sqO ? SQ_PAD : 0;
+  const iw0 = sq.naturalWidth, ih0 = sq.naturalHeight, k = h/ih0;
+  const iw = iw0 + 2*pad, ih = ih0 + 2*pad, w = iw*k, hh = ih*k;
+  const N = 12, bodyH = pad + ih0*0.8, splitX = pad + iw0*0.62, OV = iw0*0.06;
+  ctx.save(); ctx.translate(cx, by + pad*k); ctx.rotate(a.rot); ctx.scale(a.sx, a.sy);
   // 발 (왼발·오른발 따로)
-  const fy = bodyH, fh = ih - bodyH, OV = 0.06;   // 두 발 조각을 살짝 겹쳐 틈이 안 보이게
-  const rs = SPLIT - OV, ls = SPLIT + OV;
-  ctx.drawImage(sq, iw*rs, fy, iw*(1-rs), fh, -w/2 + iw*rs*k + a.stepR.x, -h + fy*k + a.stepR.y, iw*(1-rs)*k, fh*k);
-  ctx.drawImage(sq, 0, fy, iw*ls, fh, -w/2 + a.stepL.x, -h + fy*k + a.stepL.y, iw*ls*k, fh*k);
+  const fy = bodyH, fh = ih - bodyH;
+  const rs = splitX - OV, ls = splitX + OV;   // 두 발 조각을 살짝 겹쳐 틈이 안 보이게
+  ctx.drawImage(img, rs, fy, iw - rs, fh, -w/2 + rs*k + a.stepR.x, -hh + fy*k + a.stepR.y, (iw - rs)*k, fh*k);
+  ctx.drawImage(img, 0, fy, ls, fh, -w/2 + a.stepL.x, -hh + fy*k + a.stepL.y, ls*k, fh*k);
   // 몸통: 위로 갈수록 더 흔들림
   for (let i=0;i<N;i++){
     const s0 = bodyH*i/N, sh = bodyH/N + 1.5;
     const t = 1 - i/N, dx = a.sway * t * t;
-    ctx.drawImage(sq, 0, s0, iw, Math.min(sh, ih - s0), -w/2 + dx, -h + s0*k, w, Math.min(sh, ih - s0)*k);
+    ctx.drawImage(img, 0, s0, iw, Math.min(sh, ih - s0), -w/2 + dx, -hh + s0*k, w, Math.min(sh, ih - s0)*k);
   }
   ctx.restore();
 }
@@ -1289,8 +1405,11 @@ function drawHUD(){
   const danger = G.time < 20;
   rr(tx, top, tw, 34, 17); ctx.fillStyle = danger ? '#E2412E' : BROWN; ctx.fill(); line(2.5);
   ctx.fillStyle = '#fff'; ctx.font=`22px ${DISPLAY}`; ctx.textAlign='center';
-  const pulse = danger ? 1 + Math.max(0, Math.sin(now*10))*.08 : 1;
+  const frac = G.time - Math.floor(G.time), beat = Math.exp(-(1-frac)*7);   // 매초 시작 순간 1 → 빠르게 0
+  const pulse = danger ? 1 + beat*(G.time < 10 ? .55 : .3) : 1;
+  if (danger){ ctx.save(); ctx.translate(tx+tw/2, top+17); ctx.rotate(Math.sin(now*40)*beat*.06); ctx.translate(-(tx+tw/2), -(top+17)); }
   ctx.save(); ctx.translate(tx+tw/2, top+18); ctx.scale(pulse,pulse); ctx.fillText(`${mm}:${ss}`, 0, 0); ctx.restore();
+  if (danger) ctx.restore();
   // 도토리 (오른쪽)
   const aw = 92, ax = W - aw - 12;
   pill(ax, top, aw, 34);
@@ -1305,7 +1424,17 @@ function drawHUD(){
   const prog = (G.stageIdx + Math.min(1, G.p.x/(G.st.W*T))) / STAGE_DEFS.length;
   rr(px0, py, Math.max(8, pw*prog), 8, 4); ctx.fillStyle=YELLOW; ctx.fill();
   for (let i=1;i<STAGE_DEFS.length;i++){ ctx.fillStyle=BROWN; ctx.fillRect(px0 + pw*i/STAGE_DEFS.length - 1, py, 2, 8); }
-  ctx.save(); ctx.translate(px0 + pw*prog, py+4); if (sq.complete) ctx.drawImage(sq, -11, -16, 22, 21); ctx.restore();
+  // 끝에서 기다리는 깜람쥐 (마지막 스테이지부터 들썩들썩)
+  const lastStage = G.stageIdx === STAGE_DEFS.length-1, bossOn = G.st.boss && G.st.boss.active && !G.st.boss.gone;
+  const shiver = lastStage ? Math.sin(now*30)*1.2 : 0;
+  ctx.save(); ctx.globalAlpha = lastStage ? 1 : .75; drawBadSquirrel(px0 + pw + 10 + shiver, py + 10, 22, {face:-1}); ctx.restore();
+  // 라람쥐: 진행할수록 더 높이·빨리 뛰고, 보스가 가까우면 공중제비
+  const e = prog*prog, hz = 3 + e*7, hop = Math.abs(Math.sin(now*hz)) * (1.5 + e*9 + (bossOn ? 4 : 0));
+  const flip = (prog > .8 || bossOn) ? ((now*.6) % 1 < .25 ? ((now*.6) % 1)/.25 * Math.PI*2 : 0) : 0;
+  ctx.save(); ctx.translate(px0 + pw*prog, py + 4 - hop); ctx.rotate(flip);
+  const ic = sqO || sq; if (sq.complete){ const ih = 21 + (sqO ? 2*SQ_PAD*21/sq.naturalHeight : 0), iw = ih*ic.width/ic.height; ctx.drawImage(ic, -iw/2, -ih + 5, iw, ih); }
+  ctx.restore();
+  if (prog > .8 || bossOn){ ctx.fillStyle = '#E2412E'; ctx.font = `14px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', px0 + pw*prog + 12, py - 14 - hop*.6); }
   // 보스 체력
   const b = G.st.boss;
   if (b && b.active && !b.gone && !b.dead){
@@ -1367,6 +1496,16 @@ function drawBanner(){
 }
 function easeBack(t){ const c=1.7; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); }
 
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 20초 이하: 화면 가장자리가 매초 빨갛게 번졌다가 사라짐 (10초 이하 더 진하게)
+function drawTension(){
+  if (!G || G.over || !(mode==='play' || mode==='banner') || G.time > 20) return;
+  const frac = G.time - Math.floor(G.time), beat = Math.exp(-(1-frac)*4);
+  const a = G.time <= 10 ? .16 + .6*beat : .05 + .38*beat;
+  const g = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*.3, W/2, H/2, Math.hypot(W,H)*.5);
+  g.addColorStop(0, 'rgba(226,65,46,0)'); g.addColorStop(1, `rgba(226,65,46,${a.toFixed(3)})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
 function render(){
   ctx.save();
   if (G && G.shake>0) ctx.translate((Math.random()-.5)*8*G.shake/.4, (Math.random()-.5)*6*G.shake/.4);
@@ -1374,15 +1513,18 @@ function render(){
     drawBackground('forest', titleCam);
     // 타이틀 뒤 바닥
     const tiles = TILES.forest, bottom = levelTop + ROWS*T;
-    for (let x = -(titleCam % T) - T; x < W + T; x += T){ ctx.drawImage(tiles.groundTop, x, bottom-2*T, T, T); for (let y=bottom-T; y<H; y+=T) ctx.drawImage(tiles.ground, x, y, T, T); }
+    for (let x = -(titleCam % T) - T; x < W + T; x += T){ tile(tiles.groundTop, x, bottom-2*T); for (let y=bottom-T; y<H; y+=T) tile(tiles.ground, x, y); }
     ctx.restore(); return;
   }
   if (mode==='story' && story && story.scenes[story.si].full){ ctx.restore(); drawStory(); return; }
+  const camRaw = camX; camX = Math.round(camX*scale*dpr)/(scale*dpr);
   drawBackground(STAGE_DEFS[G.stageIdx].theme, camX);
   drawLevel();
   drawEntities();
   drawPlayer();
+  camX = camRaw;
   ctx.restore();
+  drawTension();
   drawBanner();
   drawHUD();
   if (mode==='play' || mode==='banner') drawControls();
@@ -1430,7 +1572,7 @@ function drawSack(x, gy, s, open){
 }
 function sceneGround(theme){
   const tiles = TILES[theme], gy = levelTop + (ROWS-2)*T, off = (now*24) % T;
-  for (let x=-off-T; x<W+T; x+=T){ ctx.drawImage(tiles.groundTop, x, gy, T, T); for (let y=gy+T; y<H; y+=T) ctx.drawImage(tiles.ground, x, y, T, T); }
+  for (let x=-off-T; x<W+T; x+=T){ tile(tiles.groundTop, x, gy); for (let y=gy+T; y<H; y+=T) tile(tiles.ground, x, y); }
   return gy;
 }
 const INTRO = [
@@ -1556,16 +1698,17 @@ function startGame(){
   show('title', false); show('result', false); show('how', false);
   playStory(INTRO, () => { mode = 'banner'; });
   clearInterval(clockTimer);
+  music.speed = 1; music.play('calm');
 }
-function pauseGame(){ if (mode!=='play' && mode!=='banner') return; G.prevMode = mode; mode='pause'; show('pause', true); }
-function resumeGame(){ show('pause', false); touches.clear(); recomputeTouch(); mode = G.prevMode || 'play'; last = performance.now(); }
+function pauseGame(){ if (mode!=='play' && mode!=='banner') return; G.prevMode = mode; mode='pause'; show('pause', true); music.pause(); }
+function resumeGame(){ show('pause', false); touches.clear(); recomputeTouch(); mode = G.prevMode || 'play'; last = performance.now(); music.resume(); }
 function gameOver(reason){
-  if (G.over) return; G.over = true; mode='result'; sfx.fail(); buzz([100,60,100]);
+  if (G.over) return; G.over = true; mode='result'; music.stop(); sfx.fail(); buzz([100,60,100]);
   $('pauseBtn').hidden = true;
   setTimeout(() => showResult(false, reason), 700);
 }
 function winGame(){
-  if (G.over) return; G.over = true; mode='result'; sfx.clear(); buzz([40,40,40,40,120]);
+  if (G.over) return; G.over = true; mode='result'; music.stop(); sfx.clear(); buzz([40,40,40,40,120]);
   $('pauseBtn').hidden = true;
   try{ if (G.time > bestLeft()) localStorage.setItem('ramos_adv_best', Math.ceil(G.time)); }catch(e){}
   for (let i=0;i<40;i++) G.parts.push({x:G.p.x, y:G.p.y, vx:(Math.random()-.5)*500, vy:-Math.random()*500-100, life:1.2, color:[YELLOW,'#E2412E','#74C043','#fff'][i%4]});
@@ -1612,15 +1755,29 @@ function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.opacity=1; c
 
 $('startBtn').onclick = startGame;
 $('retryBtn').onclick = () => { if (triesLeft()>0) startGame(); };
-$('homeBtn').onclick = () => { clearInterval(clockTimer); show('result', false); show('title', true); mode='title'; G=null; refreshTitle(); };
+$('homeBtn').onclick = () => { clearInterval(clockTimer); show('result', false); show('title', true); mode='title'; G=null; refreshTitle(); music.play('calm'); };
 $('howBtn').onclick = () => show('how', true);
 $('howClose').onclick = () => show('how', false);
 $('pauseBtn').onclick = pauseGame;
-$('skipBtn').onclick = () => { tone(520,.05,'square',.03); endStory(); };
+$('skipBtn').onclick = () => { endStory(); };
 $('resumeBtn').onclick = resumeGame;
 $('quitBtn').onclick = () => { show('pause', false); mode='play'; gameOver('도전을 포기했어요'); };
-$('muteBtn').onclick = () => { muted=!muted; $('muteBtn').textContent = muted?'🔇':'🔊'; };
-document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); last = performance.now(); });
+function setMuteIcon(){ $('muteBtn').textContent = muted ? '🔇' : '🔊'; }
+$('muteBtn').onclick = () => {
+  if (!muted){ sfx.soundOff(); music.stop(); muted = true; }            // 끄는 소리를 낸 뒤 음소거
+  else { muted = false; audio(); sfx.soundOn(); if (mode !== 'pause' && mode !== 'result') music.resume(); }
+  try{ localStorage.setItem('ramos_adv_muted', muted ? '1' : '0'); }catch(e){}
+  setMuteIcon();
+};
+setMuteIcon();
+// 모든 버튼에 '톡' 효과음 (음소거·직원 확인 버튼 제외)
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest && e.target.closest('button');
+  if (b && !b.disabled && b.id !== 'muteBtn' && b.id !== 'staffBtn') sfx.click();
+}, true);
+// 타이틀 화면: 첫 터치에 잔잔한 음악 시작 (브라우저는 터치 전 소리를 막음)
+document.addEventListener('pointerdown', () => { if (mode === 'title' && !music.song) music.play('calm'); }, {capture:true, once:true});
+document.addEventListener('visibilitychange', () => { if (document.hidden){ pauseGame(); if (mode==='title') music.stop(); } else if (mode==='title') music.resume(); last = performance.now(); });
 
 // 노치 높이
 let safeTop = 0;
